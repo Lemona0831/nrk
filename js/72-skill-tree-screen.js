@@ -50,7 +50,7 @@ function vATreeList(run) {
     const btn = (!own && !why && edit && !n.slot ? `<button class="sm gold" data-a="atbuy" data-k="${id}">열기 · 포인트 ${n.cost}</button>` : '') + (own && n.kind === 'skill' && edit ? `<button class="sm${eq ? '' : ' gold'}" data-a="ateq" data-k="${id}">${eq ? '빼기' : '장착'}</button>` : '') + (own && refund ? `<button class="sm" data-a="atref" data-k="${id}">되돌리기</button>` : '');
     rows += `<div class="ptnode pt-${own ? 'own' : why ? 'lock' : 'can'} pk-${n.kind}"><div>${body}${why && !/고리/.test(why) && why !== '포인트가 없습니다' ? `<p class="mini">${esc(why)}</p>` : ''}</div><div class="row">${btn}</div></div>`;
   }
-  return `<div class="tsum"><div class="tpts">액티브 포인트 <b>${a.pts}</b><small>시작 ${AT_PTS.start} + 레벨마다 ${AT_PTS.lv}</small></div><div><span class="mini">시작 스킬 · 항상 장착</span><div class="trow">${st}</div></div><div><span class="mini">장착 ${eqd.length}/${EQUIP_SLOTS2}</span><div class="trow">${slots}</div>${hunterLoadoutHint(run)}</div></div>${A.tmp ? '<p class="mini">이 직업의 액티브 트리는 임시 배치입니다(지금 스킬 칸을 갈래 · 줄 순서로 이음, 강화 노드 없음).</p>' : ''}<nav class="tbmenu ptmenu" aria-label="액티브 갈래">${tabs}</nav><div class="ptlist">${rows}</div>`;
+  return `<div class="tsum"><div class="tpts">${treeOne(run.build) ? '트리' : '액티브'} 포인트 <b>${a.pts}</b><small>시작 ${treeOne(run.build) ? TREE_ONE.pts.start : AT_PTS.start} + 레벨마다 ${treeOne(run.build) ? TREE_ONE.pts.lv : AT_PTS.lv}</small></div><div><span class="mini">시작 스킬 · 항상 장착</span><div class="trow">${st}</div></div><div><span class="mini">장착 ${eqd.length}/${EQUIP_SLOTS2}</span><div class="trow">${slots}</div>${hunterLoadoutHint(run)}</div></div>${A.tmp ? '<p class="mini">이 직업의 액티브 트리는 임시 배치입니다(지금 스킬 칸을 갈래 · 줄 순서로 이음, 강화 노드 없음).</p>' : ''}<nav class="tbmenu ptmenu" aria-label="액티브 갈래">${tabs}</nav><div class="ptlist">${rows}</div>`;
 }
 // 사냥꾼의 연계는 장착한 갈래 스킬끼리만 만듭니다.
 function hunterLoadoutHint(run) {
@@ -58,8 +58,8 @@ function hunterLoadoutHint(run) {
   return `<p class="mini loadout-hint" data-info="elink" tabindex="0">연계: 다른 갈래 스킬을 이어 쓰면 그 스킬이 빠른 행동(내 차례에 한 번).</p>`;
 }
 function vTreeView() {
-  const run = G.run; if (!run.ptree) treeSync(run); const v = G.tview === 'a' ? 'a' : 'p';
-  let h = `<div class="invtools" role="group" aria-label="트리 고르기"><button class="sm" data-a="tview" data-k="p" aria-pressed="${v === 'p'}">패시브 · ${run.ptree.pts}점</button><button class="sm" data-a="tview" data-k="a" aria-pressed="${v === 'a'}">액티브 · ${run.atree.pts}점</button>${trdListBtn()}</div>`;
+  const run = G.run; if (!run.ptree) treeSync(run); const one = treeOne(run.build), v = one || G.tview === 'a' ? 'a' : 'p';
+  let h = one ? `<div class="invtools" role="group" aria-label="트리"><span class="tpts">트리 포인트 <b>${run.atree.pts}</b></span>${trdListBtn()}</div>` : `<div class="invtools" role="group" aria-label="트리 고르기"><button class="sm" data-a="tview" data-k="p" aria-pressed="${v === 'p'}">패시브 · ${run.ptree.pts}점</button><button class="sm" data-a="tview" data-k="a" aria-pressed="${v === 'a'}">액티브 · ${run.atree.pts}점</button>${trdListBtn()}</div>`;
   if (!treeCanEdit()) h += `<p class="mini">${G.run && !G.creating && runOver(G.run) ? '끝난 캐릭터의 트리는 볼 수만 있습니다.' : '전투 중에는 볼 수만 있습니다. 방과 방 사이에 찍고 바꿉니다.'}</p>`;
   return h + (v === 'a' ? vATreeAny(run) : vPTreeAny(run));
 }
@@ -75,14 +75,14 @@ function vKsPick(run) {
 }
 /* ---- 배분 흐름 (캐릭터 만들기 · 옛 세이브 옮기기, 9-3절 + 10-4 단계 잠금) ----
    단계: i 안내(옮기기만) → p 패시브 → k 큰 각인(받을 것이 있으면) → a 액티브 · 장착 → 확정. 다음 단계로 넘어가면 앞 단계는 되돌릴 수 없다. 닫기 버튼이 없다 */
-function allocBegin(run, mode) { run.alloc = { mode, step: mode === 'mig' ? 'i' : 'p' }; G.sheet = null; openSheet('alloc', { first: mode === 'create' ? 1 : 0 }); }
+function allocBegin(run, mode) { run.alloc = { mode, step: mode === 'mig' ? 'i' : treeOne(run.build) ? 'a' : 'p' }; G.sheet = null; openSheet('alloc', { first: mode === 'create' ? 1 : 0 }); }
 function migBegin(cur) {
   treeMigrate08(cur); G.run = cur; consFix(cur); ptInit(cur); atMigrateM5(cur); { const kn = ksMigrateM4(cur) + ksMigrateM54(cur); if (kn) toast('큰 각인 자리가 바뀌어 ' + kn + '개를 돌려받았습니다. 다시 고를 수 있습니다'); } ptSync(cur); applyGear(cur); G.b = null; G.sel = null; G.scr = cur.phase === 'clearsv' ? 'survey' : cur.phase || 'run';
   allocBegin(cur, 'mig'); render();
 }
 function allocNext(run) {
   const A = run && run.alloc; if (!A) return;
-  if (A.step === 'i') A.step = 'p';
+  if (A.step === 'i') A.step = treeOne(run.build) ? 'a' : 'p';
   else if (A.step === 'p') { if (run.ptree.pts > 0 && !ask('패시브 포인트 ' + run.ptree.pts + '점을 남겨 둘까요? 다음 단계로 넘어가면 이 단계의 노드는 되돌릴 수 없습니다.')) return; A.step = ksCanPick(run) ? 'k' : 'a'; }
   else if (A.step === 'k') A.step = 'a';
   if (A.step === 'a' && A.mode === 'mig') allocOldOrder(run);
@@ -92,7 +92,7 @@ function allocAfterKs(run) { if (!ksCanPick(run)) { run.alloc.step = 'a'; if (ru
 const allocOldOrder = run => { const old = run.skillsOld || []; const ix = x => old.indexOf(x) < 0 ? 99 : old.indexOf(x); run.skills = (run.skills || []).slice().sort((x, y) => ix(x) - ix(y)); atSync(run); };
 function allocConfirm(run, quiet) {
   const A = run && run.alloc; if (!A || A.step !== 'a') return;
-  if (run.atree.pts > 0 && !quiet && !ask('액티브 포인트 ' + run.atree.pts + '점을 남겨 둘까요? 나중에 트리에서 씁니다.')) return;
+  if (run.atree.pts > 0 && !quiet && !ask((treeOne(run.build) ? '트리 포인트 ' : '액티브 포인트 ') + run.atree.pts + '점을 남겨 둘까요? 나중에 트리에서 씁니다.')) return;
   if (A.mode === 'create') {
     const original = clone(run); delete run.alloc; treeSync(run); const p = run.p; p.hp = p.hpMax; p.st = p.stMax; run.tick = Date.now();
     if (!keepCur(run)) { G.run = original; render(); return; }
@@ -102,7 +102,7 @@ function allocConfirm(run, quiet) {
   toast('0.8.0 트리로 옮겼습니다. 멈췄던 곳에서 이어 갑니다'); render(); if (run.gearPending) nextDrop(); else ksOpen();
 }
 function vAlloc(run) {
-  const A = run.alloc || { step: 'p', mode: 'create' }; const mig = A.mode === 'mig'; const steps = (mig ? [['i', '안내']] : []).concat([['p', '패시브'], ['k', '큰 각인'], ['a', '액티브 · 장착']]);
+  const A = run.alloc || { step: 'p', mode: 'create' }; const mig = A.mode === 'mig'; const steps = (mig ? [['i', '안내']] : []).concat(treeOne(run.build) ? [['a', '트리 · 장착']] : [['p', '패시브'], ['k', '큰 각인'], ['a', '액티브 · 장착']]);
   const at = steps.findIndex(x => x[0] === A.step);
   let h = `<ol class="stepper allocst">${steps.map(([k, n], i) => `<li class="${i === at ? 'now' : i < at ? 'done' : ''}">${esc(n)}</li>`).join('')}</ol>`;
   if (A.step === 'i') {
@@ -202,7 +202,7 @@ function sheetParts(S) {
     title = '지인 기록 넣기';
     body = `<p class="mini">지인이 메신저로 보낸 "기록 보내기 코드"를 붙여 넣으세요. 결과 보기에 그 사람의 기록으로 들어갑니다. 같은 코드를 두 번 넣어도 한 번만 들어갑니다.</p><label for="impbox" class="sr">기록 보내기 코드</label><textarea id="impbox" rows="6" placeholder="NRK1:로 시작하는 글자"></textarea>${S.data.msg ? `<p class="${S.data.ok ? 'mini' : 'no'}" role="status">${esc(S.data.msg)}</p>` : ''}<button class="gold" data-a="impgo">넣기</button>`;
   } else if (S.kind === 'alloc' && G.run) {
-    const A = G.run.alloc || {}; title = A.mode === 'mig' ? '0.8.0 트리로 옮기기' : A.step === 'a' ? '액티브 트리 · 장착' : A.step === 'k' ? '큰 각인 고르기' : '패시브 트리'; body = vAlloc(G.run); // 10월 16일 0.8.0 2단계: 배분 흐름(닫기 없음)
+    const A = G.run.alloc || {}; title = A.mode === 'mig' ? '0.8.0 트리로 옮기기' : A.step === 'a' ? (treeOne(G.run.build) ? '트리 · 장착' : '액티브 트리 · 장착') : A.step === 'k' ? '큰 각인 고르기' : '패시브 트리'; body = vAlloc(G.run); // 10월 16일 0.8.0 2단계: 배분 흐름(닫기 없음)
   } else if (S.kind === 'ks' && G.run) {
     title = '큰 각인을 고를 때입니다'; body = vKsPick(G.run);
   } else if (S.kind === 'skills') {

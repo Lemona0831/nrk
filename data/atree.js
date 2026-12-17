@@ -897,3 +897,35 @@ const AT_GONE = { spellblade: ['sb_sweepcut', 'sb_pour', 'sb_redrain', 'sb_draw'
   hunter: ['h_steady', 'h_finish', 'h_stance', 'h_slowrain', 'h_veil', 'h_foresee', 'h_ankle', 'h_barb', 'h_burst', 'h_chase', 'h_counter', 'h_crimson', 'h_dance', 'h_dash', 'h_deluge', 'h_dodge', 'h_doom', 'h_double', 'h_dull', 'h_frost', 'h_gap', 'h_giant', 'h_heart', 'h_heavy', 'h_hobble', 'h_houndshot', 'h_icecage', 'h_leg', 'h_lock', 'h_pierce', 'h_prey', 'h_rain', 'h_rend', 'h_scatter', 'h_shatter', 'h_side', 'h_skysplit', 'h_snare', 'h_spray', 'h_stop', 'h_switch', 'h_tearrain', 'h_throat', 'h_through', 'h_timeslow', 'h_triple', 'h_turn', 'h_unend', 'h_vital', 'h_void', 'h_weak', 'h_wedge', 'h_widen', 'h_zeal', 'hu_ankle', 'hu_crimson', 'hu_dance', 'hu_dash', 'hu_dull', 'hu_frost', 'hu_giant', 'hu_heart', 'hu_hound', 'hu_link1', 'hu_link2', 'hu_link3', 'hu_lock', 'hu_rend', 'hu_scatter', 'hu_sky', 'hu_slow', 'hu_snare', 'hu_spray', 'hu_throat', 'hu_through', 'hu_turn', 'hu_unend', 'hu_void', 'hu_wedge', 'hu_widen', 'hu_zeal'],
   elementalist: ['e_spread', 'e_stoke', 'e_catch', 'e_cloak', 'e_hoar', 'e_shell', 'e_hoarbloom', 'e_numb', 'e_frostwave', 'e_afterglow', 'e_afterheat', 'e_arc', 'e_armor', 'e_attune', 'e_avalanche', 'e_backdraft', 'e_bind', 'e_bite', 'e_breaker', 'e_burnout', 'e_cascade', 'e_catalyst', 'e_chainshock', 'e_chantburn', 'e_cinders', 'e_coffin', 'e_coldember', 'e_conflag', 'e_crack', 'e_cryo', 'e_disrupt', 'e_eclipse', 'e_firebolt', 'e_firewave', 'e_flash', 'e_hellfire', 'e_icepick', 'e_kindle', 'e_lance', 'e_maul', 'e_mirror', 'e_overload', 'e_phoenix', 'e_polar', 'e_pole', 'e_pyreheart', 'e_resonate', 'e_seal', 'e_shatter', 'e_sparks', 'e_spear', 'e_stasis', 'e_steam', 'e_sunfall', 'e_tundra', 'e_twin', 'e_veil', 'e_weave', 'eu_ash', 'eu_attune', 'eu_avalanche', 'eu_back', 'eu_burn', 'eu_cascade', 'eu_chain', 'eu_cold', 'eu_cryo', 'eu_eclipse', 'eu_flash', 'eu_gap', 'eu_heart', 'eu_heat', 'eu_hell', 'eu_lance', 'eu_mirror', 'eu_phoenix', 'eu_pick', 'eu_polar', 'eu_pole', 'eu_shatter', 'eu_sky', 'eu_spear', 'eu_steam', 'eu_tundra', 'eu_veil', 'e_ember', 'e_touch'],
   assassin: ['a_after', 'a_aim', 'a_ambush', 'a_brkneedle', 'a_burst', 'a_burststab', 'a_cataclysm', 'a_chain', 'a_check', 'a_crumble', 'a_dart', 'a_deepplant', 'a_deflect', 'a_double', 'a_essence', 'a_expose', 'a_fang', 'a_gap', 'a_hack', 'a_mark', 'a_mist', 'a_plant', 'a_pouch', 'a_rend', 'a_rot', 'a_rotbreath', 'a_rush', 'a_seep', 'a_shade', 'a_shadow', 'a_siphon', 'a_strangle', 'a_umbra', 'a_wedge'] }; // 0.8.0 5단계 2-6 · 3-6 "뺌", 사냥꾼은 원거리 초안 2-6 "뺌", 원소술사는 원거리 초안 3-6 "뺌"(10월 18일), 암살자는 원거리 초안 4-7 "뺌"(10월 18일 0.8.0 5단계, 그림자 범용 넷은 결정 15)
+/* 0.9.0 덜어내기 3단계 (12월 17일, docs/제안/시스템-덜어내기-2026-12-17.md "3단계 마검사 안"): 직업마다 트리 하나.
+   TREE_ONE[직업]이 있으면 그 직업은 패시브 트리 · 큰 각인 제시 · 스킬 변형 · 경계 부채꼴 · 결합 칸이 없고, 액티브 트리 하나가
+   갈래마다 스킬 5(첫 스킬 둘 · 리듬 · 마무리 둘)와 능력치 노드 셋, 끝의 큰 각인 하나를 가진다. 포인트는 TREE_ONE.pts(액티브 · 패시브를 합친 몫) */
+const TREE_ONE = {
+  pts: { start: 4, lv: 2 }, stat: 5, // 시작 4 + 레벨마다 2, 능력치 노드 하나 = +5 (12월 17일 마검사 1챕터 60판: 완주 33%로 2단계와 같게)
+  spellblade: {
+    stats: [['str', 'int'], 'con', 'wil'], // 공격(힘 · 지능을 함께: 베기와 주문) · 생명 · 의지
+    br: {
+      혈인: { a: 'sb_bleedcut', b: 'sb_bloodmark', rhythm: 'sb_blooddrop', fa: 'sb_crimson', fb: 'sb_bloodfog', ks: 'ks_sb_sin' },
+      염검: { a: 'sb_ember', b: 'sb_flamecut', rhythm: 'sb_spark', fa: 'sb_hellfire', fb: 'sb_inferno', ks: 'ks_sb_over' },
+      마갑: { a: 'sb_bolt', b: 'sb_bladeward', rhythm: 'sb_shard', fa: 'sb_spellguard', fb: 'sb_finale', ks: 'ks_sb_blood' },
+    },
+  },
+};
+const STAT_ONE_N = { str: '공격', dex: '공격', int: '공격', con: '생명', wil: '의지' };
+(function treeOneDefs() {
+  for (const cls in TREE_ONE) {
+    const O = TREE_ONE[cls]; if (!O || !O.br || !ATREE_DEF[cls]) continue;
+    const D = ATREE_DEF[cls], old = D.skills.map(x => x[0]), skills = [], stats = [], ks = [];
+    const [atk, con, wil] = O.stats;
+    for (const br in O.br) {
+      const B = O.br[br], pre = 'o' + Object.keys(O.br).indexOf(br) + '_';
+      skills.push([B.a, br, 1, 1, 'LL', ['S'], 2], [B.b, br, 1, 1, 'RR', ['S'], 2], [B.rhythm, br, 1, 2, 'C', [B.a, B.b], 1]);
+      stats.push([pre + 'atk', br, 2, 3, 'L', [B.rhythm], atk], [pre + 'con', br, 2, 3, 'R', [B.rhythm], con], [pre + 'wil', br, 2, 4, 'C', [pre + 'atk', pre + 'con'], wil]);
+      skills.push([B.fa, br, 3, 5, 'L', [pre + 'wil'], (D.skills.find(x => x[0] === B.fa) || [])[6] || 3], [B.fb, br, 3, 5, 'R', [pre + 'wil'], (D.skills.find(x => x[0] === B.fb) || [])[6] || 3]);
+      ks.push([pre + 'ks', br, 3, 6, 'C', [B.fa, B.fb], B.ks]);
+    }
+    D.skills08 = D.skills; D.skills = skills; D.stats = stats; D.ks = ks; D.vars08 = D.vars; D.vars = null;
+    D.sec = Object.fromEntries(Object.entries(D.sec || {}).filter(([k]) => k.length === 1));
+    const keep = new Set(skills.map(x => x[0])); AT_GONE[cls] = (AT_GONE[cls] || []).concat(old.filter(id => !keep.has(id)));
+  }
+})();

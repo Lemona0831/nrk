@@ -467,7 +467,7 @@ function vATreeRadial(run) {
   const A = atBuild(run.build), a = run.atree, T2 = TREE2[run.build], eqd = run.skills || [];
   const st = T2.starters.map(id => `<span class="tslot on">${esc(SK2[id].n)} <small>유산 ${skCost(skOf(run.p, id))}</small></span>`).join('');
   const slots = Array.from({ length: EQUIP_SLOTS2 }, (_, i) => eqd[i] && SK2[eqd[i]] ? `<button class="tslot on" data-a="ateq" data-k="${eqd[i]}" aria-label="${esc(SK2[eqd[i]].n)} 빼기">${esc(SK2[eqd[i]].n)} ✕</button>` : `<span class="tslot">빈 칸</span>`).join('');
-  return `<div class="tsum"><div class="tpts">액티브 포인트 <b>${a.pts}</b><small>시작 ${AT_PTS.start} + 레벨마다 ${AT_PTS.lv}</small></div><div><span class="mini">시작 스킬 · 항상 장착</span><div class="trow">${st}</div></div><div><span class="mini">장착 ${eqd.length}/${EQUIP_SLOTS2}</span><div class="trow">${slots}</div>${hunterLoadoutHint(run)}</div></div>${A.tmp ? '<p class="mini">이 직업의 액티브 트리는 임시 배치입니다(지금 스킬 칸을 갈래 · 줄 순서로 이음, 강화 노드 없음).</p>' : ''}` + trdView(run, 'a');
+  return `<div class="tsum"><div class="tpts">${treeOne(run.build) ? '트리' : '액티브'} 포인트 <b>${a.pts}</b><small>시작 ${treeOne(run.build) ? TREE_ONE.pts.start : AT_PTS.start} + 레벨마다 ${treeOne(run.build) ? TREE_ONE.pts.lv : AT_PTS.lv}</small></div><div><span class="mini">시작 스킬 · 항상 장착</span><div class="trow">${st}</div></div><div><span class="mini">장착 ${eqd.length}/${EQUIP_SLOTS2}</span><div class="trow">${slots}</div>${hunterLoadoutHint(run)}</div></div>${A.tmp ? '<p class="mini">이 직업의 액티브 트리는 임시 배치입니다(지금 스킬 칸을 갈래 · 줄 순서로 이음, 강화 노드 없음).</p>' : ''}` + trdView(run, 'a');
 }
 const vPTreeAny = run => trdListOn() ? vPTreeList(run) : vPTreeRadial(run);
 const vATreeAny = run => trdListOn() ? vATreeList(run) : vATreeRadial(run);

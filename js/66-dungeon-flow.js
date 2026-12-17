@@ -212,7 +212,7 @@ function nextDrop() {
 function gainXp(run, n) {
   run.xp = (run.xp || 0) + n; let up = 0;
   while (run.lv < LV_XP.length && run.xp >= LV_XP[run.lv]) { run.lv++; up++; }
-  if (up) { if (run.ptree) { run.ptree.pts += PT.pts.lv * up; run.atree.pts += AT_PTS.lv * up; } const p = run.p; /* 10월 16일 0.8.0 2단계: 레벨마다 패시브 +2 · 액티브 +1 */ const before = p.hpMax, mpb = p.mpMax; p.lv = run.lv; applyGear(run); p.hp = Math.min(p.hpMax, p.hp + (p.hpMax - before)); p.mp = Math.min(p.mpMax, p.mp + (p.mpMax - mpb)); (run.lvLog = run.lvLog || []).push({ lv: run.lv, room: run.room, t: Date.now() }); }
+  if (up) { if (run.ptree) { if (treeOne(run.build)) run.atree.pts += TREE_ONE.pts.lv * up; else { run.ptree.pts += PT.pts.lv * up; run.atree.pts += AT_PTS.lv * up; } } const p = run.p; /* 10월 16일 0.8.0 2단계: 레벨마다 패시브 +2 · 액티브 +1 */ const before = p.hpMax, mpb = p.mpMax; p.lv = run.lv; applyGear(run); p.hp = Math.min(p.hpMax, p.hp + (p.hpMax - before)); p.mp = Math.min(p.mpMax, p.mp + (p.mpMax - mpb)); (run.lvLog = run.lvLog || []).push({ lv: run.lv, room: run.room, t: Date.now() }); }
   return up;
 }
 function gainGold(run, n, why) { const m = fxVal(run.p, 'goldMul', 1, (a, v) => a * v); const g = Math.round(n * m); run.gold = (run.gold || 0) + g; sfx('coin'); toast((why ? why + '. ' : '') + '골드 +' + g); return g; }
@@ -424,7 +424,7 @@ function battleContinue() {
   const q = []; if (t === 'treasure') { const a = dropKey(run, rollGradeCh(run.ch, 'big')), b2 = dropKey(run, pg(rollGradeCh(run.ch, 'room')), [a]); q.push({ chest: GEAR8.on ? [mkItem(a), mkItem(b2)] : [a, b2], room: run.room - 1 }); } /* 0.8.0 M6-2: 상자의 새 장비는 미리 굴려 보여 준다 */
   q.push(...drops);
   if (lvUp && typeof sfx === 'function') sfx('b_levelup'); if (xpGot) toast('경험치 +' + xpGot + (lvUp ? ' · 레벨 ' + run.lv + ' 달성' : ''));
-  if (lvUp) toast('레벨 ' + run.lv + ' · 패시브 포인트 +' + PT.pts.lv * lvUp + ' · 액티브 포인트 +' + AT_PTS.lv * lvUp + '. 트리에서 찍습니다'); // 10월 16일 0.8.0 2단계: 능력치 창 대신 트리 포인트(남겨도 된다)
+  if (lvUp) toast('레벨 ' + run.lv + (treeOne(run.build) ? ' · 트리 포인트 +' + TREE_ONE.pts.lv * lvUp : ' · 패시브 포인트 +' + PT.pts.lv * lvUp + ' · 액티브 포인트 +' + AT_PTS.lv * lvUp) + '. 트리에서 찍습니다'); // 10월 16일 0.8.0 2단계: 능력치 창 대신 트리 포인트(남겨도 된다)
   if (t === 'ambush') run.patrolPend = { cons: patrolCons(run), room: run.room - 1 }; // 0.8.0 6단계 A-6: 순찰대 보상 고르기(전리품 뒤에 창이 뜬다)
   queueDrops(q);
 }

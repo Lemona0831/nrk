@@ -135,7 +135,7 @@ function vRunMap() {
   } else if (!R && run.doors) {
     h += `<section class="card"><h3>갈림길${qi('rooms', '방과 보스')}</h3><p class="mini">문 하나를 고릅니다. 경험치는 전투 방에서만 얻습니다. 고르기 전에 장비를 바꿔도 됩니다.</p><div class="doors">${run.doors.map(doorCard).join('')}</div></section>`;
   } else if (R) h += vRoom(run, R);
-  if (run.ptree) h += `<section class="card"><h4>트리${run.ptree.pts + run.atree.pts ? ` <span class="newtag">패시브 ${run.ptree.pts} · 액티브 ${run.atree.pts}</span>` : ''}</h4><p class="mini">시작: ${TREE2[run.build].starters.map(id => esc(SK2[id].n)).join(', ')} · 장착 ${(run.skills || []).length}/${EQUIP_SLOTS2}: ${(run.skills || []).map(id => esc(SK2[id] ? SK2[id].n : id)).join(', ') || '없음'}. 방과 방 사이에 노드를 찍고 스킬을 바꿉니다.</p><button data-a="tree"${run.ptree.pts + run.atree.pts ? ' class="gold"' : ''}>트리 열기</button></section>`;
+  if (run.ptree) h += `<section class="card"><h4>트리${run.ptree.pts + run.atree.pts ? ` <span class="newtag">${treeOne(run.build) ? '트리' : `패시브 ${run.ptree.pts} · 액티브`} ${run.atree.pts}</span>` : ''}</h4><p class="mini">시작: ${TREE2[run.build].starters.map(id => esc(SK2[id].n)).join(', ')} · 장착 ${(run.skills || []).length}/${EQUIP_SLOTS2}: ${(run.skills || []).map(id => esc(SK2[id] ? SK2[id].n : id)).join(', ') || '없음'}. 방과 방 사이에 노드를 찍고 스킬을 바꿉니다.</p><button data-a="tree"${run.ptree.pts + run.atree.pts ? ' class="gold"' : ''}>트리 열기</button></section>`;
   const past = (run.rooms || []).filter(x => x.room);
   h += `<section class="card"><h4>지나온 길</h4><p class="mini">${past.map(x => floorName(x.room) + ' ' + (ROOM_TYPES[x.type] ? ROOM_TYPES[x.type].n : x.type === 'camp' ? '야영' : '') + (x.res ? ', ' + (x.res === 'win' ? '승리' : x.res === 'flee' ? '물러남' : '패배') : '')).join(' / ') || '아직 없습니다'}</p></section>`;
   return h;

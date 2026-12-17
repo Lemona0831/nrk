@@ -70,8 +70,11 @@ function atBuild(cls) {
   if (D) {
     for (const [id, br, ring, r, lane, , ys, ex] of D.skills) add(id, Object.assign({ kind: 'skill', br, ring, pos: { r, lane }, ys, n: SK2[id].n }, secOf[br] ? { sec: secOf[br] } : {}, ex && ex.requires ? { requires: ex.requires.slice() } : {}, ex && ex.excl ? { excl: ex.excl } : {}, ex && ex.reqTags ? { reqTags: Object.assign({}, ex.reqTags), ang: ex.ang } : {}, ex && ex.finOf ? { finOf: ex.finOf } : {}, ex && ex.path ? { path: ex.path } : {})); /* M5-0c: 갈래 칸의 길(a · b) */
     for (const [id, br, ring, r, lane, on, n, d, mod, src] of D.ups || []) add(id, Object.assign({ kind: 'upgrade', br, ring, pos: { r, lane }, on, n, d, mod, src }, secOf[br] ? { sec: secOf[br] } : {}));
-    for (const [id, , , , , ln] of D.skills) for (const x of ln) link(id, x);
     for (const u of D.ups || []) link(u[0], u[5]);
+    /* 0.9.0 덜어내기 3단계: 트리 하나(TREE_ONE)의 능력치 노드와 큰 각인 노드 */
+    for (const [id, br, ring, r, lane, ln, sk] of D.stats || []) { const stat = Object.fromEntries([].concat(sk).map(k => [k, TREE_ONE.stat])); add(id, Object.assign({ kind: 'stat', br, ring, pos: { r, lane }, stat, n: STAT_ONE_N[[].concat(sk)[0]] + ' +' + TREE_ONE.stat, d: '능력치가 오릅니다.' }, secOf[br] ? { sec: secOf[br] } : {})); for (const x of ln) link(id, x); }
+    for (const [id, br, ring, r, lane, ln, key] of D.ks || []) { const K = KS_LIST[key] || { n: key, d: '' }; add(id, Object.assign({ kind: 'ks', br, ring, pos: { r, lane }, key, n: K.n, d: K.d }, secOf[br] ? { sec: secOf[br] } : {})); for (const x of ln) link(id, x); }
+    for (const [id, , , , , ln] of D.skills) for (const x of ln) link(id, x);
     /* M5-0 보정 5 P2 변형 강화: 스킬마다 변형 자리 노드(sv_*, 포인트 1)와 변형 셋(V). 고른 변형은 run.atree.vsel[자리] */
     if (D.vars && D.vars.sb_mutants) for (const [vid, n, d, mod, tags, ex] of D.vars.sb_mutants) V[vid] = Object.assign({ id: vid, slot: atSlotId(ex.on), n, d, mod, tags: tags || [] }, ex); // P4 (d) 변종: 자리의 변형 목록에는 없고 제시에만 섞인다
     if (D.vars) for (const sid in D.vars) { const sk = N[sid]; if (!sk) continue; const slot = atSlotId(sid);
@@ -82,9 +85,10 @@ function atBuild(cls) {
   return (ATREE[cls] = { cls, nodes: N, vars: V, tmp: 0, kind: 'a', br: T2.branches.slice(), sec: D && D.sec ? Object.assign({}, D.sec) : null });
 }
 /* ---- 공통 규칙 ---- */
-const ptTotal = run => PT.pts.start + PT.pts.lv * Math.max(0, (run.lv || 1) - 1) + ((run.ptree && run.ptree.bonus) || 0); // bonus: 이벤트 · 제단의 패시브 포인트(옛 능력치 1점)
-function ptBonus(run, n, why) { ptInit(run); run.ptree.bonus = (run.ptree.bonus || 0) + n; run.ptree.pts += n; run.ptree.log.push({ bonus: n, why, t: Date.now() }); if (typeof toast === 'function') toast(why + ': 패시브 포인트 +' + n); }
-const atTotal = run => AT_PTS.start + AT_PTS.lv * Math.max(0, (run.lv || 1) - 1);
+const ptTotal = run => treeOne(run.build) ? 0 : PT.pts.start + PT.pts.lv * Math.max(0, (run.lv || 1) - 1) + ((run.ptree && run.ptree.bonus) || 0); // bonus: 이벤트 · 제단의 패시브 포인트(옛 능력치 1점)
+function ptBonus(run, n, why) { ptInit(run); if (treeOne(run.build)) { run.atree.pts += n; run.atree.log.push({ bonus: n, why, t: Date.now() }); return; } run.ptree.bonus = (run.ptree.bonus || 0) + n; run.ptree.pts += n; run.ptree.log.push({ bonus: n, why, t: Date.now() }); if (typeof toast === 'function') toast(why + ': 패시브 포인트 +' + n); }
+const treeOne = cls => !!(typeof TREE_ONE !== 'undefined' && TREE_ONE[cls]);
+const atTotal = run => treeOne(run.build) ? TREE_ONE.pts.start + TREE_ONE.pts.lv * Math.max(0, (run.lv || 1) - 1) : AT_PTS.start + AT_PTS.lv * Math.max(0, (run.lv || 1) - 1);
 const clearsEff = run => (run.clears || 0) + (run.markCh ? run.markCh - 1 : 0); // 표식 도전은 시작 챕터 앞을 깬 것으로 친다(1-5)
 /* M5-0 보정 5(10월 20일 만든 사람): 2고리는 1챕터 야영지, 3고리는 2챕터 야영지에서 연다(액티브 · 패시브 같은 규칙). run.ringCamp = 야영지에서 연 가장 바깥 고리.
    표식 도전 · 챕터 시작 꾸러미 판은 지금처럼 시작 챕터 기준(clearsEff), 진행 중인 옛 판은 다음 야영지에서 열린다 */
@@ -178,14 +182,16 @@ function ptFix(run) {
   run.skills = (run.skills || []).filter(id => a.own.includes(id) && A.nodes[id] && A.nodes[id].kind === 'skill').slice(0, EQUIP_SLOTS2);
 }
 /* 능력치 = 시작 노드 + 찍은 노드 · 보너스 노드의 stat 합 (1-6). 큰 각인은 능력치를 주지 않는다 */
-function ptStats(run) { const T = ptBuild(run.build), o = { str: 0, dex: 0, int: 0, con: 0, wil: 0 }; for (const id of ['S'].concat(run.ptree.own, run.ptree.free)) { const n = T.nodes[id]; if (n && n.stat) for (const k in n.stat) o[k] = (o[k] || 0) + n.stat[k]; } return o; }
+function ptStats(run) { const T = ptBuild(run.build), o = { str: 0, dex: 0, int: 0, con: 0, wil: 0 }; for (const id of ['S'].concat(run.ptree.own, run.ptree.free)) { const n = T.nodes[id]; if (n && n.stat) for (const k in n.stat) o[k] = (o[k] || 0) + n.stat[k]; } for (const n of atOneNodes(run, 'stat')) for (const k in n.stat) o[k] = (o[k] || 0) + n.stat[k]; return o; }
 /* 출처별 능력치 (화면): 시작 · 작은 노드 · 보너스 노드 */
-function ptStatSrc(run) { const T = ptBuild(run.build), src = { start: {}, own: {}, free: {} }; const put = (w, n) => { if (n && n.stat) for (const k in n.stat) src[w][k] = (src[w][k] || 0) + n.stat[k]; }; put('start', T.nodes.S); for (const id of run.ptree.own) put('own', T.nodes[id]); for (const id of run.ptree.free) put('free', T.nodes[id]); return src; }
-function ptFxKeys(run) { const T = ptBuild(run.build); return ['S'].concat(run.ptree.own, run.ptree.free, run.ptree.ks).map(id => T.nodes[id]).filter(n => n && n.fx).map(n => n.fx); }
+function ptStatSrc(run) { const T = ptBuild(run.build), src = { start: {}, own: {}, free: {} }; const put = (w, n) => { if (n && n.stat) for (const k in n.stat) src[w][k] = (src[w][k] || 0) + n.stat[k]; }; put('start', T.nodes.S); for (const id of run.ptree.own) put('own', T.nodes[id]); for (const id of run.ptree.free) put('free', T.nodes[id]); for (const n of atOneNodes(run, 'stat')) put('own', n); return src; }
+function ptFxKeys(run) { const T = ptBuild(run.build); return ['S'].concat(run.ptree.own, run.ptree.free, run.ptree.ks).map(id => T.nodes[id]).filter(n => n && n.fx).map(n => n.fx).concat(atOneNodes(run, 'ks').map(n => n.key)); }
+/* 0.9.0 트리 하나: 액티브 트리에서 연 능력치 · 큰 각인 노드 */
+const atOneNodes = (run, kind) => treeOne(run.build) && run.atree ? run.atree.own.map(id => atBuild(run.build).nodes[id]).filter(n => n && n.kind === kind) : [];
 function ptSmall(run) { const T = ptBuild(run.build), o = { brk: 0, st: 0, skb: 0 }; for (const id of run.ptree.own.concat(run.ptree.free)) { const n = T.nodes[id]; if (n && n.sm) o[n.sm]++; } return o; }
 /* 트리 → 캐릭터: 능력치 · 노드 효과(p.pn · p.psm) · 생명력 비율 유지 */
 function ptSync(run) { if (!run.ptree) return; run.stats = ptStats(run); const p = run.p; if (!p) return; p.pn = ptFxKeys(run); p.psm = ptSmall(run); p.awk = (run.awk || []).slice(); applyStats(p, run.stats); }
-function atSync(run) { if (!run.atree || !run.p) return; run.p.skills = v2Equip(run); const T = atBuild(run.build), eq = run.p.skills; run.p.aup = run.atree.own.filter(id => T.nodes[id] && T.nodes[id].kind === 'upgrade' && eq.includes(T.nodes[id].on)).map(id => T.nodes[id].slot ? (run.atree.vsel || {})[id] : id).filter(Boolean).sort(); /* M5-0 보정 5: 변형 자리는 고른 변형으로(안 고른 자리는 일하지 않음) */ run.p.sbLead = atLead(run); }
+function atSync(run) { if (!run.atree || !run.p) return; run.p.skills = v2Equip(run); const T = atBuild(run.build), eq = run.p.skills; run.p.aup = run.atree.own.filter(id => T.nodes[id] && T.nodes[id].kind === 'upgrade' && eq.includes(T.nodes[id].on)).map(id => T.nodes[id].slot ? (run.atree.vsel || {})[id] : id).filter(Boolean).sort(); /* M5-0 보정 5: 변형 자리는 고른 변형으로(안 고른 자리는 일하지 않음) */ run.p.sbLead = atLead(run); if (treeOne(run.build) && run.ptree) ptSync(run); }
 /* 이끄는 갈래 (10월 17일 보완 3, 칼에 새긴 주문): 액티브 포인트를 가장 많이 쓴 갈래. 가장 많은 갈래가 둘 이상이거나 없으면 null */
 function atLead(run) { if (run.build !== 'spellblade' || !run.atree) return null; const A = atBuild(run.build), c = {}; for (const id of run.atree.own) { const br = (A.nodes[id] || {}).br; if (br) c[br] = (c[br] || 0) + 1; } const E = Object.entries(c).sort((a, b) => b[1] - a[1]); return E.length && (E.length < 2 || E[0][1] > E[1][1]) ? E[0][0] : null; }
 function treeSync(run) { ptInit(run); atOfferInit(run); /* M5-0 보정 5 P4: 제시가 없던 판(옛 판)은 시드로 만든다 */ ptFix(run); ptSync(run); atSync(run); }
@@ -298,7 +304,7 @@ function ksOfferMake(run) {
 }
 const ksInfo = (run, id) => ksCands(run).find(x => x.id === id) || null;
 /* 받는 때: 1 · 2챕터 정산을 확정한 뒤(b1 · b2), 3챕터 야영지에 들어설 때(c3). 같은 때는 한 번만 */
-function ksGrant(run, key) { ptInit(run); if (run.ksGot[key]) return false; run.ksGot[key] = Date.now(); run.ksPending = (run.ksPending || 0) + 1; (run.ksLog = run.ksLog || []).push({ grant: key, ch: run.ch || 1, room: run.room, t: Date.now() }); return true; }
+function ksGrant(run, key) { ptInit(run); if (treeOne(run.build)) return false; if (run.ksGot[key]) return false; run.ksGot[key] = Date.now(); run.ksPending = (run.ksPending || 0) + 1; (run.ksLog = run.ksLog || []).push({ grant: key, ch: run.ch || 1, room: run.room, t: Date.now() }); return true; }
 function ksEnsureOffer(run) { if (!(run.ksPending > 0)) { run.ksOffer = null; return []; } if (!run.ksOffer || !run.ksOffer.length || run.ksOffer.some(id => run.ptree.ks.includes(id))) run.ksOffer = ksOfferMake(run); if (!run.ksOffer.length) { run.ksOffer = null; return []; } return run.ksOffer; }
 const ksCanPick = run => run.ksPending > 0 && ksEnsureOffer(run).length > 0; // 받을 것이 있고 3칸 안에 후보가 있다
 function ksTake(run, id) {
