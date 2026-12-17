@@ -12,7 +12,7 @@ const HELP = [
     '층마다 문 셋 가운데 하나를 골라 싸웁니다. 이기면 경험치와 골드, 장비를 얻습니다. 챕터 보스를 넘으면 정산과 상점이 나옵니다.',
     '캐릭터를 최대 8개 보관하고 타이틀에서 골라 이어합니다. 새 캐릭터를 만들어도 기존 세이브는 남습니다. 세이브는 브라우저와 로그인 계정마다 따로 보관됩니다.',
     '쓰러지면 캐릭터는 장비, 골드, 레벨을 모두 잃고 끝납니다. 적의 예고를 읽고 자원을 아껴 쓰세요.',
-    '🎯 수련장에서는 직업 없이 전투의 기본을 일곱 장면으로 연습합니다. 쓰러져도 잃는 것이 없습니다.'] },
+    '🎯 수련장에서는 직업 없이 전투의 기본을 다섯 장면으로 연습합니다. 쓰러져도 잃는 것이 없습니다.'] },
   { k: 'hp', g: 'start', n: '생명력', see: ['flask', 'st'], t: [
     '생명력이 0이 되면 쓰러지고 캐릭터는 끝납니다.',
     '전투가 끝나도 저절로 차지 않습니다. 깎인 채로 다음 방에 갑니다. 회복은 생명력 플라스크, 소모품, 샘(50%), 야영지(' + Math.round(CAMP_REST.hp * 100) + '%), 정산(전부)입니다.'] },
@@ -316,6 +316,8 @@ const HELP = [
 const HELPM = {}; HELP.forEach(h => HELPM[h.k] = h);
 const GUIDE_STEPS = ['test', 'build', 'time', 'hp', 'flask', 'act', 'intent', 'row', 'rooms'];
 const q = (k, label) => { const l = label || (HELPM[k] ? HELPM[k].n : k); return `<button class="qm" data-a="help" data-k="${k}" aria-label="${esc(l)} 설명"><span aria-hidden="true">?</span> ${esc(l)}</button>`; };
+/* 12월 17일: 화면 머리의 도움말 버튼은 글자 없이 ? 하나(이름은 읽는 글과 마우스 설명으로). 도움말 안의 "함께 보기"는 q를 그대로 쓴다 */
+const qi = (k, label) => { const l = label || (HELPM[k] ? HELPM[k].n : k); return `<button class="qm qi" data-a="help" data-k="${k}" aria-label="${esc(l)} 설명" title="${esc(l)} 설명"><span aria-hidden="true">?</span></button>`; };
 
 function vGuide() {
   const i = G.guideI || 0; const k = GUIDE_STEPS[i]; const Hh = HELPM[k];

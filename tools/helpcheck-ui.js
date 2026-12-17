@@ -78,7 +78,6 @@ module.exports = function (api) {
   A('잠시 피해 +40%, 빠르기 +20%, 받는 피해 +15%', '[도달 불가] 분노 직업(berserker)이 BUILDS에 없다', DEAD("BUILDS.berserker === undefined"));
   A('무너질 때 취약 2가 걸리고', "addBreak: addS(e, 'vuln', 2), broken 2", () => has('32-player-action.js', "addS(b, e, 'broken', 2); addS(b, e, 'vuln', 2)"));
   A('가득 차면 모으던 강타가 끊기고 다음 행동을 놓치며 취약 2가 걸립니다', "addBreak: 같은 줄(e.stun = 1, vuln 2)", () => has('32-player-action.js', "addS(b, e, 'vuln', 2)"));
-  A('모으던 강타가 끊기고, 다음 행동을 잃고, 취약 2가 걸립니다', "addBreak vuln 2", () => has('32-player-action.js', "addS(b, e, 'vuln', 2)"));
 
   // ───────── 공용 행동 설명 AINFO / AINFO2 ─────────
   const BRK10 = () => has('32-player-action.js', /addBreak\(b, tgt, 10\); applyReflux\(b, tgt\); break; \/\/ 0\.6: 기본 공격은 스태미나/);
@@ -283,16 +282,6 @@ module.exports = function (api) {
   A('계정 목표', '1 · 2 · 3챕터 보스 = CHAPTERS 1~3', () => E('Object.keys(CHAPTERS).map(Number).join(",")') === '1,2,3');
 
   // ───────── 수련장 (48 · tutorial.js) ─────────
-  N('5분 남짓 걸리고', '걸리는 시간 어림(규칙 아님)');
-  A('흘리기: 고른 적의 다음 공격 피해를 60% 줄입니다', '수련장 견습생 parryRed = 60% (민첩 0)', () => Math.round(E('parryRed(mkPlayer("novice", {}))') * 100) === 60);
-  A('강타를 흘리면 그 적의 붕괴 게이지도 25 찹니다', '강타를 흘리면 addBreak(src, 25)', () => has('24-clock-damage.js', "if (o.charged) { addBreak(b, o.src, 25)"));
-  A('강공격: 스태미나 35로 피해 170%, 붕괴 게이지 40', '견습생 실행: heavyCost ' + E('heavyCost(mkPlayer("novice", {}))') + ' · heavyBase/wpnDmg 170% · 강공격 붕괴 ' + BRKX()[1] + '(35 × BRK_RULE.heavyMul, 힘 0)', () => E('heavyCost(mkPlayer("novice", {}))') === 35 && E('Math.round(heavyBase(mkPlayer("novice", {})) / wpnDmg(mkPlayer("novice", {})) * 100)') === 170 && E('stat(mkPlayer("novice", {}), "str")') === 0 && Math.round(BRKX()[1]) === 40);
-  A('사수의 예고에 "출혈 2"가 보이면', 'EKW.archerBleed = 2', () => E('EKW.archerBleed') === 2);
-  A('막음 2가 다음 해로운 상태 두 번을 튕겨 냅니다', '정화 플라스크: 막음 2 (2 + blockAdd), 상태마다 1 소모', () => has('32-player-action.js', 'const nb = 2 + fxAdd(p, \'blockAdd\', p)') && E('KW.block') >= 2);
-  A('정해진 때가 오면 효과가 나고 1 줄어듭니다', 'kwDec는 기본 1씩 줄인다', () => has('20-battle-state.js', 'x.stacks -= (n || 1)'));
-  A('둘째 차례부터 내 차례가 시작될 때마다 1 찹니다', '수련장 스킬 장면: 유산은 둘째 차례부터 내 차례가 시작될 때 1 찬다(도움말 유산과 같은 규칙, 견습생도 같은 코드, 10월 16일)', () => has('22-class-tree-rules.js', 'function ysTurnStart(b)') && E('YUSAN.turn') === 1);
-  A('연 스킬은 4칸까지 더 끼웁니다', '장착 칸 EQUIP_SLOTS2 = 4(시작 스킬은 따로)', () => E('EQUIP_SLOTS2') === 4);
-  A('1챕터 보스를 이기면 더 위험하고', '가혹 모드는 1챕터 보스를 한 번 이기면 열린다(G.data.hardOpen, 66-dungeon-flow 보스 승리)', () => has('66-dungeon-flow.js', 'hardOpen') && E('MODES.hard.dmg') > 1);
 
   // ───────── 설문 · 결과 보기 (70 · 74) ─────────
   A('1 지루했다', '재미 척도 fun = 1~5 (설문 척도 표)', () => has('70-act-end-screens.js', "fun: { 1: '1 지루했다', 2: '2', 3: '3 보통', 4: '4', 5: '5 아주 재미있었다' }"));
@@ -398,9 +387,6 @@ module.exports = function (api) {
   A('같은 장비를 굴릴수록 값이 1.6배', 'G8GEN.reroll.n=' + E('G8GEN.reroll.n') + ', g8RerollPrice: × n^(굴린 횟수)', () => E('G8GEN.reroll.n') === 1.6 && E('g8RerollPrice.toString()').includes('Math.pow(G8GEN.reroll.n, it.rr || 0)'));
   A('명의 최고 기록 중 50위까지 표시합니다', '랭킹 표: rows = all.slice(0, 50)', () => has('78-records-ui.js', /rows\s*=\s*all\.slice\(0,\s*50\)/));
   A('maxlength="16"', '플레이어 이름 16자: namesave가 slice(0, 16)', () => has('80-events.js', ".trim().slice(0, 16)"));
-  A('버튼에 "유산 2"처럼 비용이 보이고', '수련장 베어 가르기 skCost=' + E('skCost(SK2.n_cleave)'), () => E('skCost(SK2.n_cleave)') === 2);
-  A('같은 대응에 성공하면 1 더 찹니다', 'YUSAN.resp=1', () => E('YUSAN.resp') === 1);
-  A('다음 차례의 +1이 넘칩니다', 'YUSAN.turn=1, 상한 YUSAN.cap에서 넘친 몫은 버림', () => E('YUSAN.turn') === 1);
   N('1 모자람', '소스 주석의 표시 예시(화면에는 모자란 수를 템플릿으로 쓴다)');
   N('⇄×1.5 · +50% · 출혈+2', '소스 주석의 표시 예시(화면 문장이 아님)');
   N('N칸 · 5/5 · 3/5', '소스 주석(화면 문장이 아님)');
