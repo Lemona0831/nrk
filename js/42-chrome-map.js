@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- 헤더 ---------- */
-const PAGES = ['rank', 'records', 'admin', 'tree', 'goals', 'mark'];
+const PAGES = ['rank', 'records', 'admin', 'tree', 'goals'];
 function menuItems() {
   const inRun = runLive() && !G.creating && ['run', 'settle', 'shop', 'wait'].includes(PAGES.includes(G.scr) ? G.back : G.scr);
   const it = [];
@@ -16,6 +16,9 @@ function menuItems() {
   if (G.owner || G.adminLink) it.push(['admin', '🛠️', '관리자']);
   return it;
 }
+/* 메뉴 묶음 (0.9.0 덜어내기 1단계): 지금 캐릭터 · 기록 · 그 밖. 빈 묶음은 그리지 않는다 */
+const MENU_GRP = { equip: '캐릭터', statview: '캐릭터', awkview: '캐릭터', tree: '캐릭터', codex: '기록', itembook: '기록', rank: '기록', records: '기록' };
+function menuGroups(it) { const order = ['캐릭터', '기록', '그 밖']; const m = {}; for (const x of it) (m[MENU_GRP[x[0]] || '그 밖'] = m[MENU_GRP[x[0]] || '그 밖'] || []).push(x); return order.filter(g => m[g]).map(g => [g, m[g]]); }
 /* 메뉴: 넓은 화면은 제목 아래 한 줄(접어 두면 기억한다), 휴대폰과 전투 화면은 ☰ 버튼으로 펼치는 판 */
 function vHeader() {
   const run = G.run;
@@ -23,11 +26,11 @@ function vHeader() {
   const sub = G.scr === 'tut' ? '수련장' + (G.b ? ' ' + (G.tut.i + 1) + '/' + TUT.length : '') : G.scr === 'scen' ? `고정 상황 ${G.scen.i + 1}/5 · ${esc(BUILDS[G.scen.build].n)}` : live ? `${esc(run.cname || BUILDS[run.build].n)} · ${esc(BUILDS[run.build].n)} · ${G.scr === 'run' ? (run.ch || 1) + '챕터 ' + esc(floorName(run.room)) : G.scr === 'shop' ? '상점' : G.scr === 'settle' ? '정산' : G.scr === 'wait' ? (run.ch || 1) + '챕터 돌파' : '쓰러짐'}` : G.creating ? '캐릭터 만들기' : VERSION;
   // 로그인 확인용 인사
   const hi = G.site && G.acct && !G.acct.anon ? (G.data.name ? esc(G.data.name) + '님, 어서 오세요' : '어서 오세요') : '';
-  const fit = (G.scr === 'run' || G.scr === 'scen' || G.scr === 'tut' || G.scr === 'hudsample') && G.b;
+  const fit = (G.scr === 'run' || G.scr === 'scen' || G.scr === 'tut') && G.b;
   const drop = fit || (typeof window !== 'undefined' && window.innerWidth < 720);
   const shown = drop ? !!G.menuOpen : !G.data.menuFold;
   const tog = shown ? (drop ? '<span aria-hidden="true">✕</span> 닫기' : '<span aria-hidden="true">▴</span> 접기') : '<span aria-hidden="true">☰</span> 메뉴';
-  return `<header class="hdr ${drop ? 'drop' : 'inl'}${shown ? ' mopen' : ''}"><div class="hl"><h1 class="hname">나락의 유산</h1><span class="mini">${sub}</span></div>${hi ? `<span class="hi">${hi}</span>` : ''}<button class="sndb" data-a="sndtoggle" aria-pressed="${sndCfg().on}" aria-label="소리"><span aria-hidden="true">${sndCfg().on ? '🔊' : '🔇'}</span></button><button class="mtog" data-a="menu" aria-expanded="${shown}" aria-controls="mnav">${tog}${!shown && G.data.seenVer !== CHANGE_VER ? ' <span class="newdot"><span aria-hidden="true">새</span><span class="sr">새 소식</span></span>' : ''}</button><nav class="mnav" id="mnav" aria-label="메뉴">${menuItems().map(([a, ico, lab, k]) => `<button class="mi${G.scr === a ? ' on' : ''}" data-a="${a}"${k != null ? ` data-k="${k}"` : ''}><span aria-hidden="true">${ico}</span> ${lab}</button>`).join('')}</nav></header>`;
+  return `<header class="hdr ${drop ? 'drop' : 'inl'}${shown ? ' mopen' : ''}"><div class="hl"><h1 class="hname">나락의 유산</h1><span class="mini">${sub}</span></div>${hi ? `<span class="hi">${hi}</span>` : ''}<button class="sndb" data-a="sndtoggle" aria-pressed="${sndCfg().on}" aria-label="소리"><span aria-hidden="true">${sndCfg().on ? '🔊' : '🔇'}</span></button><button class="mtog" data-a="menu" aria-expanded="${shown}" aria-controls="mnav">${tog}${!shown && G.data.seenVer !== CHANGE_VER ? ' <span class="newdot"><span aria-hidden="true">새</span><span class="sr">새 소식</span></span>' : ''}</button><nav class="mnav" id="mnav" aria-label="메뉴">${menuGroups(menuItems()).map(([gn, xs]) => `<div class="mgrp" role="group" aria-label="${gn}"><span class="mgl" aria-hidden="true">${gn}</span>${xs.map(([a, ico, lab, k]) => `<button class="mi${G.scr === a ? ' on' : ''}" data-a="${a}"${k != null ? ` data-k="${k}"` : ''}><span aria-hidden="true">${ico}</span> ${lab}</button>`).join('')}</div>`).join('')}</nav></header>`;
 }
 
 /* ---------- 내 상태 한 줄 ---------- */
@@ -140,7 +143,7 @@ function vRunMap() {
 function vRoom(run, R) {
   const T = ROOM_TYPES[R.type]; let h = `<section class="card room t-${R.type}">`;
   if (R.type === 'boss') { const B = BOSSES[run.boss]; return h + `<h3>보스</h3><p><b>${B.ico} ${esc(B.n)}</b></p><p class="lore">${esc(B.lore || '')}</p><p class="mini">보스전에서는 도망칠 수 없습니다. 너무 오래 끌면 보스가 광폭해집니다.</p><button class="gold" data-a="enter" data-focus>보스와 싸우기</button></section>`; }
-  if (R.type === 'fate') return vFateRoom(run, h);
+  if (R.type === 'fate') return h + `<h3>⚖️ 빈 자리</h3><p class="mini">저울이 있던 자리는 비었습니다(0.9.0에서 운명의 저울을 뺐습니다).</p><div class="row"><button data-a="fateskip" data-focus>지나간다</button></div>`; // 옛 저장본이 저울 방에 멈춰 있을 때
   if (R.type === 'market') return h + vMarket(run, R) + '</section>'; // A2 암시장
   if (R.type === 'smugstall') return h + vSmug(run, R) + '</section>'; // A3 밀수꾼의 좌판
   if (R.type === 'checkpoint') return w3CheckRoom(run, R, h); // A3 검문소

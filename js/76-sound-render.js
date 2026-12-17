@@ -66,7 +66,7 @@ function vSettings() {
 <div class="setrow"><label for="setfs">글자 크기</label><span class="mini">화면 글자의 크기</span><select id="setfs">${FS_OPTS.map(v => `<option value="${v}"${(FS_OPTS.includes(+G.data.fs) ? +G.data.fs : 1) === v ? ' selected' : ''}>${Math.round(v * 100)}%</option>`).join('')}</select></div>
 <div class="setrow"><span class="lab">움직임 줄이기</span><span class="mini">적 카드 확대, 버튼 빛남, 부드러운 스크롤, 알림이 미끄러져 나오는 것을 끕니다</span>${sw('rmotion', !!G.data.rm, '움직임 줄이기')}</div>
 <div class="setrow"><label for="setpace">적 차례</label><span class="mini">적이 움직이는 빠르기</span><select id="setpace">${Object.keys(PACE).map(k => `<option value="${k}"${(G.pace || 'normal') === k ? ' selected' : ''}>${PACEN[k]}</option>`).join('')}</select></div>${vfxSettingRow()}</section>`;
-  return setTabsHtml({ sound: snd, screen: scr, battle: hudSettings(), access: vAccessPane() }); /* 전투 중에 연 설정 창은 '전투 화면' 탭이 먼저 열린다 */
+  return setTabsHtml({ sound: snd + scr, battle: hudSettings() + vAccessPane() }); /* 전투 중에 연 설정 창은 '전투 · 접근성' 탭이 먼저 열린다 */
 }
 function render() {
   if (typeof document === 'undefined') return;
@@ -86,7 +86,6 @@ function render() {
   else if (G.scr === 'rank') main = vRank();
   else if (G.scr === 'records') main = vRecords();
   else if (G.scr === 'goals') main = vGoals();
-  else if (G.scr === 'mark') main = vMark();
   else if (G.scr === 'admin') main = vAdmin();
   else if (G.scr === 'tree') main = vTreePage();
   else if (G.scr === 'run') main = G.b ? '' : vRunMap();
@@ -96,24 +95,22 @@ function render() {
   else if (G.scr === 'scen') main = '';
   else if (G.scr === 'tut') main = G.b ? '' : vTutHub();
   else if (G.scr === 'tutoffer') main = vTutOffer();
-  const fit = (G.scr === 'run' && G.b) || (G.scr === 'scen' && G.b) || (G.scr === 'tut' && G.b) || (G.scr === 'hudsample' && G.b);
+  const fit = (G.scr === 'run' && G.b) || (G.scr === 'scen' && G.b) || (G.scr === 'tut' && G.b);
   document.documentElement.classList.toggle('fitmode', !!fit);
   document.documentElement.style.setProperty('--app-h', (window.visualViewport ? window.visualViewport.height : window.innerHeight) + 'px');
-  const y = window.scrollY; const ef0 = G.hudEd ? document.querySelector('#root > .fit') : null; const efy = ef0 ? ef0.scrollTop : 0; /* 편집 중에는 .fit이 스크롤 칸 */
+  const y = window.scrollY;
   const fld = document.querySelector('.hz-mid'); const fy = fld ? fld.scrollTop : 0; const shEl = document.querySelector('.sheet'); const shy = shEl ? shEl.scrollTop : 0; const shk = G.sheet ? G.sheet.kind : '';
   const lg = document.querySelector('.side .blog'); const ly = lg ? lg.scrollTop : 0;
   const fk = focusKey(), hadSheet = !!G.shownSheet; /* 10월 7일: 다시 그려도 초점을 잃지 않게, 시트는 연 요소로 돌아가게 */
-  if (G.hudEd && !fit) hudEdEnd('lost'); /* 편집 중 전투 화면이 없어지면 편집을 닫는다 */
-  const edUi = G.hudEd ? hudEdUi() : '';
   const tail = `${vSheet()}`; const ine = tail ? ' inert' : ''; /* 시트가 열리면 뒤 화면은 inert */
   if (tail && !hadSheet) G.sheetRet = fk; G.shownSheet = !!tail;
   const nm = scrName(); document.title = nm ? nm + ' · 나락의 유산' : '나락의 유산 · ' + VERSION;
   const h2 = `<h2 class="sr">${esc(nm || '처음 화면')}</h2>`;
-  if (fit) root.innerHTML = `<div class="fit"${ine}><button class="skip" data-a="skipacts">행동판으로 건너뛰기</button>${vHeader()}${G.hudEd ? '<div class="bmain">' : '<main class="bmain">'}${h2}${vBattle()}${G.hudEd ? '</div>' : '</main>'}${edUi}</div>${tail}`;
+  if (fit) root.innerHTML = `<div class="fit"${ine}><button class="skip" data-a="skipacts">행동판으로 건너뛰기</button>${vHeader()}<main class="bmain">${h2}${vBattle()}</main></div>${tail}`;
   else root.innerHTML = `<div class="app scr-${G.scr}"${ine}><button class="skip" data-a="skipmain">본문으로 건너뛰기</button>${vHeader()}<main id="main" tabindex="-1">${h2}${main}</main></div>${tail}`;
   if (POP.cur && !document.body.contains(POP.cur)) hidePop(); // 설명 창의 기준이 된 요소가 사라졌으면 닫는다
   if (!G.sheet && G.dropQ && G.dropQ.length && G.scr === 'run' && !G.b) setTimeout(nextDrop, 0); // 전리품 창을 닫기로 닫아도 남은 전리품을 이어서 건넨다
-  fitDecide(fit); scrollPad(); if (fit) hudFreeAfter(); /* 자유 배치: 칸 높이를 재서 자리를 정한다(55-hud-free.js) */
+  fitDecide(fit); scrollPad();
   document.querySelectorAll('.tbl').forEach(d => { const c = d.querySelector('caption'); d.tabIndex = 0; d.setAttribute('role', 'region'); d.setAttribute('aria-label', (c && c.textContent) || '표'); }); /* 가로로 스크롤되는 표 영역은 키보드로 닿고 이름이 있어야 한다(10월 8일 axe: scrollable-region-focusable) */
   const f2 = document.querySelector('.hz-mid'); if (f2) f2.scrollTop = fy;
   if (shk === 'settings' || shk === 'stats') { const sh2 = document.querySelector('.sheet'); if (sh2 && hadSheet) sh2.scrollTop = shy; } /* 설정·능력치 창은 항목을 바꿔도 보던 자리에 둔다 */
@@ -122,7 +119,6 @@ function render() {
   if (!G.sheet && !fit) window.scrollTo(0, same ? y : 0);
   if (fit && G.fitS) window.scrollTo(0, G.fitNew ? 0 : y); /* 짧은 창의 전투: 다시 그려도 보던 자리 */
   focusBack(tail ? (hadSheet ? fk : null) : (hadSheet ? G.sheetRet || fk : fk), !!tail && !hadSheet, fit);
-  if (G.hudEd) { const ef = document.querySelector('#root > .fit'); if (ef) ef.scrollTop = efy; hudEdPost(); } /* 편집 중: 보던 자리를 지키고 틀을 실제 요소에 붙인다 */
   if (typeof vfxFlush === 'function') vfxFlush(); /* 전투 이펙트(59번): 그리기가 끝난 화면 위에 덮개로 얹는다. 게임 값은 건드리지 않는다 */
   if (typeof trdAfter === 'function') trdAfter(); /* 10월 17일 0.8.0 3단계: 방사형 트리의 글자 크기 · 초점 (73번) */
 }
@@ -139,7 +135,7 @@ function scrollPad() {
 if (typeof window !== 'undefined') window.addEventListener('resize', () => { try { scrollPad(); } catch (e) { } });
 function fitDecide(fit) {
   const de = document.documentElement;
-  if (fit && (optGet('scroll') || G.hudEd || hudFreeActive())) { de.classList.add('fitscroll'); if (!G.hudEd) { G.fitS = true; G.fitK = null; G.fitB = G.b; } return; } /* 큰 글자·작은 화면에서는 페이지 전체를 스크롤 */
+  if (fit && optGet('scroll')) { de.classList.add('fitscroll'); G.fitS = true; G.fitK = null; G.fitB = G.b; return; } /* 큰 글자·작은 화면에서는 페이지 전체를 스크롤 */
   if (!fit) { de.classList.remove('fitscroll'); G.fitS = false; G.fitK = null; G.fitB = null; G.fitNew = false; return; }
   const ah = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   const k = window.innerWidth + 'x' + Math.round(ah) + ':' + (G.data.fs || 1) + ':' + (G.data.fdet ? 1 : 0) + ':' + hudLayJson();
@@ -158,7 +154,6 @@ const smoothB = () => (G.data && G.data.rm) || (typeof matchMedia !== 'undefined
 const SCR_N = { guide: '처음 안내', create: '캐릭터 만들기', settle: '정산', shop: '상점', wait: '챕터 돌파', rank: '랭킹', records: '기록', goals: '계정 목표', mark: '표식 도전', admin: '관리자', tree: '스킬 트리', dead: '쓰러짐', survey: '설문', final: '마무리', scen: '고정 상황', tutoffer: '수련장 안내' };
 function scrName() {
   if (G.scr === 'run') return G.b ? (G.b.ctx && G.b.ctx.boss ? '보스 전투' : '전투') : '던전';
-  if (G.scr === 'hudsample') return '전투 화면 편집';
   if (G.scr === 'tut') return G.b ? '수련장 전투' : '수련장';
   return SCR_N[G.scr] || '';
 }

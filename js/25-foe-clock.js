@@ -50,7 +50,7 @@ function fcChip(b, e) {
 /* 10월 24일 S-4 처음 만남 한 줄: 시계 칩이 처음 보이는 전투에서 한 번만 알린다(G.data.seenClk. 2챕터 새 역할 처음 만남과 같은 틀: 기록 한 줄 + 알림). 무엇이 답인지는 말하지 않는다 */
 const FC_TIP = '칸이 다 차면 싸움이 크게 위험해집니다. 한 칸 남으면 마지막 경고가 뜹니다';
 function fcTip(b) {
-  if (typeof G === 'undefined' || !G.data || G.data.seenClk || !b || b !== G.b || b.over || G.hudEd || G.scr !== 'run' || !b.en.some(e => e.alive && e.clk && fcDef(e))) return 0;
+  if (typeof G === 'undefined' || !G.data || G.data.seenClk || !b || b !== G.b || b.over || G.scr !== 'run' || !b.en.some(e => e.alive && e.clk && fcDef(e))) return 0;
   G.data.seenClk = 1; logp(b, 'sys', '처음 만남 · 강적의 시계. ' + FC_TIP); if (typeof toast === 'function' && typeof document !== 'undefined') toast(FC_TIP); if (typeof saveLocal === 'function') saveLocal(); return 1;
 }
 /* 2 · 3챕터 정의는 이 파일보다 먼저 읽히는 챕터 파일에 있다: 여기서 한 번 넣는다 */

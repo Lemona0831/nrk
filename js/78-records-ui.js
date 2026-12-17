@@ -136,7 +136,7 @@ function vRecords() {
   }
   h += '</section>';
   if (open) return h;
-  h += `<section class="card"><h3>계정 목표</h3><p class="mini">직업과 갈래마다 보스를 어디까지 넘었는지, 얻은 칭호를 모아 봅니다.${d.title && titleName(d.title) ? ' 지금 칭호는 ' + esc(titleName(d.title)) + '입니다.' : ''}</p><div class="row"><button data-a="goals">계정 목표 보기</button>${markOpen() ? '<button data-a="mark">표식 도전</button>' : ''}</div></section>${vMarkBoard()}<section class="card"><h3>마지막 질문</h3><p class="mini">${d.final ? '이미 답했습니다. 다시 답하면 새 답으로 바뀝니다.' : '여러 캐릭터를 해 본 뒤에 답해 주세요.'}</p><button data-a="final">질문에 답하기</button></section>`;
+  h += `<section class="card"><h3>계정 목표</h3><p class="mini">직업과 갈래마다 보스를 어디까지 넘었는지, 얻은 칭호를 모아 봅니다.${d.title && titleName(d.title) ? ' 지금 칭호는 ' + esc(titleName(d.title)) + '입니다.' : ''}</p><div class="row"><button data-a="goals">계정 목표 보기</button></div></section><section class="card"><h3>마지막 질문</h3><p class="mini">${d.final ? '이미 답했습니다. 다시 답하면 새 답으로 바뀝니다.' : '여러 캐릭터를 해 본 뒤에 답해 주세요.'}</p><button data-a="final">질문에 답하기</button></section>`;
   h += `<section class="card"><h3>기록 보내기${qi('record', '기록에 대해')}</h3><p class="mini">끝낸 판 ${d.runs.filter(r => r && r.endedAt).length}개${G.site && G.conn === 'ok' ? '. 기록은 이 사이트의 저장소에 자동으로 모입니다' : ''}.</p><div class="row"><button data-a="code">기록 보내기 코드</button><button data-a="dl">기록 파일 받기</button><button data-a="guide">처음 안내 다시 보기</button></div></section>`;
   h += `<p class="mini tfoot">${G.site ? '<a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침<span aria-hidden="true"> ↗</span><span class="sr"> 새 창에서 열림</span></a> · ' : ''}<button class="linkbtn" data-a="admin">관리자</button></p>`;
   return h;
@@ -185,26 +185,6 @@ function vGoals() {
   h += `<h4>보스 돌파</h4>` + rcTabs('gl', '모드', [{ a: 'gmode', k: 'normal', t: '일반', on: md === 'normal' }, { a: 'gmode', k: 'hard', t: '가혹', on: md === 'hard' }]);
   h += rcPanel('gl', md, `${rcBar(done, total, (md === 'hard' ? '가혹' : '일반') + ' 모드 보스 돌파')}<ul class="rcgcards" aria-label="${md === 'hard' ? '가혹' : '일반'} 모드 직업별 보스 돌파">${cards}</ul>`);
   return h + '</section>';
-}
-
-/* ===== 표식 도전 ===== */
-function vMark() {
-  let h = `<section class="card rcpage"><div class="phead">${backBtn()}<h3>표식 도전</h3></div>`;
-  if (!markOpen()) return h + '<p class="mini">3챕터 보스를 한 번 이기면 열립니다.</p></section>';
-  const M = G.mk = G.mk || { ch: 3, mode: 'normal', ids: [] }; const pts = markPts(M.ids);
-  h += `<p class="mini">깬 챕터 하나를 새 캐릭터로 다시 치릅니다. 표식을 걸수록 어렵고, 표식 점수가 기록이 됩니다. 챕터의 보스를 넘으면 끝나고, 쓰러지면 점수가 남지 않습니다. 랭킹에는 오르지 않고 기록 화면에 따로 남습니다.</p>`;
-  h += rcGroup('mkc', '챕터', [1, 2, 3].map(c => `<button type="button" class="rcchip" data-a="mkch" data-k="${c}" aria-pressed="${M.ch === c}">${c}챕터${c > 1 ? ' · 레벨 ' + MARK_START[c].lv : ' · 처음부터'}</button>`).join(''));
-  h += `<p class="mini">${M.ch > 1 ? `레벨 ${MARK_START[M.ch].lv}에서 시작하고, 스킬 포인트는 레벨만큼, 능력치는 20점에 레벨마다 3점을 더해 직접 나눕니다. 이전 챕터의 평범 · 고급 장비 꾸러미와 약초 묶음을 받습니다.` : '다른 캐릭터와 똑같이 처음부터 만듭니다.'}</p>`;
-  h += rcGroup('mkm', '모드', `<button type="button" class="rcchip" data-a="mkmode" data-k="normal" aria-pressed="${M.mode === 'normal'}">일반</button><button type="button" class="rcchip" data-a="mkmode" data-k="hard" aria-pressed="${M.mode === 'hard'}"${G.data.hardOpen ? '' : ' aria-disabled="true"'}>가혹${G.data.hardOpen ? '' : ' (잠김)'}</button>`);
-  h += `<h4>표식</h4><ul class="rcgrid" aria-label="표식">${Object.keys(MARKS).map(k => { const m = MARKS[k], on = M.ids.includes(k); return `<li><button type="button" class="rctitle rcmk" data-a="mktog" data-k="${k}" aria-pressed="${on}"><span class="rcpt">${m.pt}점</span><b><span aria-hidden="true">${m.ico}</span> ${esc(m.n)}</b><small>${esc(m.d)}</small></button></li>`; }).join('')}</ul>`;
-  h += `<p class="rcme" role="status" aria-live="polite">고른 표식 ${M.ids.length}개 · 표식 점수 <b>${pts}점</b></p>${M.ids.length ? '' : '<p class="mini">표식을 하나 이상 고르세요.</p>'}`;
-  return h + `<button class="gold wide" data-a="mkgo"${M.ids.length ? '' : ' aria-disabled="true"'}>다음: 이름과 직업</button></section>`;
-}
-function vMarkBoard() {
-  if (!markOpen()) return '';
-  const mb = markBestData(), ks = ALL_CLASS_KEYS().filter(k => TREE2[k] && unlOpen(k));
-  const cell = (k, c) => ['n', 'h'].map(m => { const x = mb[k + '|' + c + '|' + m]; return x ? (m === 'h' ? '가혹 ' : '일반 ') + x.score + '점' : ''; }).filter(Boolean).join(' · ') || '기록 없음';
-  return `<section class="card"><h3>표식 도전 기록</h3><p class="mini">직업과 챕터마다 가장 높은 표식 점수입니다.</p><ul class="rcgcards" aria-label="표식 도전 최고 점수">${ks.map(k => `<li class="rcgcard"><h4><span aria-hidden="true">${BUILDS[k].ico}</span> ${esc(BUILDS[k].n)}</h4><dl class="rcfacts">${[1, 2, 3].map(c => `<div><dt>${c}챕터</dt><dd>${cell(k, c)}</dd></div>`).join('')}</dl></li>`).join('')}</ul></section>`;
 }
 
 /* ===== 도감 (시트 'codex'): 챕터 탭 · 종류 칩 · 발견 진행도 · 카드 격자 · 상세. 문장은 FOE_INTRO · CODEX 그대로 ===== */

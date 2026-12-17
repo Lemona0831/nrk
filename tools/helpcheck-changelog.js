@@ -14,8 +14,8 @@ module.exports = function (api) {
 
   /* ===== 판 이름: 화면에 보이는 모든 판 표시가 VERSION과 CHANGE_VER에서 나온다 ===== */
   api.source('version', [{ id: 'title', text: E('VERSION') + ' 나락의 유산' }]);
-  add('version', '나락의 유산', '상수: VERSION=' + E('VERSION') + ', CHANGE_VER=' + E('CHANGE_VER') + ' (맨 위 통합 항목 = VERSION), 타이틀 · 탭 제목 · 리모콘 제목이 VERSION',
-    E => E('VERSION') === '0.8.0' && E('CHANGE_VER') === E('VERSION') && E('CHANGELOG[0].groups') != null && has('index.html', '<title>나락의 유산 · ' + E('VERSION') + '</title>') && has('remote.html', '나락의 유산 ' + E('VERSION') + '</title>') && has('js/44-screens-account.js', '<span class="ver">${esc(VERSION)}</span>') && has('js/76-sound-render.js', "'나락의 유산 · ' + VERSION"));
+  add('version', '나락의 유산', '상수: VERSION=' + E('VERSION') + ', CHANGE_VER=' + E('CHANGE_VER') + ' (맨 위 통합 항목 = VERSION), 타이틀 · 탭 제목이 VERSION',
+    E => E('VERSION') === '0.8.0' && E('CHANGE_VER') === E('VERSION') && E('CHANGELOG[0].groups') != null && has('index.html', '<title>나락의 유산 · ' + E('VERSION') + '</title>') && has('js/44-screens-account.js', '<span class="ver">${esc(VERSION)}</span>') && has('js/76-sound-render.js', "'나락의 유산 · ' + VERSION"));
 
   /* ===== 0.8.0 통합 항목 ===== */
   note(S, '1막을 세 챕터로 새로 짰습니다', '막 이름(1막). 챕터 이름 · 장치는 아래 1막 항목에서 대조');

@@ -1,8 +1,8 @@
 'use strict';
 /* ===== 설정 창 탭 (10월 10일 0.6a.2-95) =====
-   소리 · 화면 · 전투 화면 · 접근성 네 탭. 탭 목록은 role="tablist"(좌우 화살표, Home, End로 옮기고 옮기면 바로 열린다), 칸은 role="tabpanel".
+   소리 · 화면 / 전투 화면 · 접근성 두 탭(0.9.0 덜어내기 1단계에서 넷을 둘로 묶음). 탭 목록은 role="tablist"(좌우 화살표, Home, End로 옮기고 옮기면 바로 열린다), 칸은 role="tabpanel".
    접는 칸(details)의 열림은 G.hudItemsOpen · G.hudListOpen에 기억해 다시 그려도 그대로 둔다. */
-const SET_TABS = [['sound', '소리'], ['screen', '화면'], ['battle', '전투 화면'], ['access', '접근성']];
+const SET_TABS = [['sound', '소리 · 화면'], ['battle', '전투 · 접근성']];
 function setTabCur() { return SET_TABS.some(x => x[0] === G.setTab) ? G.setTab : (hudLiveSheet() ? 'battle' : 'sound'); }
 function setTabsHtml(panes) {
   const cur = setTabCur();
@@ -17,12 +17,8 @@ function setTabGo(k, focusTab) {
 (function initSettingsTabs() {
   if (typeof document === 'undefined') return;
   document.addEventListener('click', ev => {
-    const el = ev.target && ev.target.closest ? ev.target.closest('[data-a="settab"],[data-a="hudslotload"],[data-a="hudasktog"]') : null; if (!el || G.hudEd) return;
-    if (el.dataset.a === 'settab') { setTabGo(el.dataset.k, true); return; }
-    if (el.getAttribute('aria-disabled') === 'true') { toast('비어 있는 칸은 불러올 수 없습니다. 화면에서 편집하고 저장하면 담깁니다'); return; }
-    if (el.dataset.a === 'hudasktog') { G.data.hudNoAsk = !G.data.hudNoAsk; saveLocal(); render(); const x = document.querySelector('[data-a="hudasktog"]'); if (x) x.focus(); return; }
-    const i = +el.dataset.n; /* 지금 배치와 다르면 먼저 묻는다. 같으면 바로 불러온다 */
-    hudSlotAsk(el, hudSlotNeedsAsk(i), () => { if (hudSlotLoadLive(i)) { toast('배열 칸 ' + (i + 1) + '을 불러왔습니다'); render(); const x = document.querySelector('[data-a="hudslotload"][data-n="' + i + '"]'); if (x) x.focus(); } });
+    const el = ev.target && ev.target.closest ? ev.target.closest('[data-a="settab"]') : null; if (!el) return;
+    setTabGo(el.dataset.k, true);
   });
   document.addEventListener('keydown', ev => {
     const t = ev.target && ev.target.closest ? ev.target.closest('.settab[data-a="settab"]') : null; if (!t || ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -35,7 +31,6 @@ function setTabGo(k, focusTab) {
     if (d.id === 'statgrowth' && G.sheet && G.sheet.kind === 'stats') { G.sheet.data.growthOpen = d.open; return; }
     if (d.id === 'statbranches' && G.sheet && G.sheet.kind === 'stats') { G.sheet.data.branchGuideOpen = d.open; return; }
     if (!d.classList || !d.classList.contains('hdet')) return;
-    if (d.id === 'hudset') G.hudItemsOpen = d.open; else if (d.id === 'hudedit') G.hudListOpen = d.open;
   }, true);
 })();
 
@@ -68,7 +63,7 @@ function wakeSync() {
 }
 /* 위험한 행동 앞에서 묻는다(doAct): 도망, 그리고 내 다음 차례 전에 받을 피해 어림이 지금 생명력 이상일 때 방어 · 흘리기 · 생명력 플라스크가 아닌 행동 */
 function riskAsk(b, a) {
-  if (!optGet('ask') || !b || !a || G.hudEd || (b.ctx && b.ctx.tut)) return true;
+  if (!optGet('ask') || !b || !a || (b.ctx && b.ctx.tut)) return true;
   if (a.id === 'flee') return ask('도망칩니다. 성공하면 방 밖으로 물러나고, 앞으로 가려면 그 방을 다시 이겨야 합니다. 계속할까요?');
   if (['guard', 'dodge', 'flaskL'].includes(a.id)) return true;
   const x = incomingEst(b); if (x.n && x.sum >= b.p.hp) return ask('다음 차례 전에 받을 피해 어림이 지금 생명력 이상입니다. 이 행동을 할까요?');
@@ -98,7 +93,7 @@ ${row('wake', '화면 켜 두기', '이 게임을 보는 동안 화면이 꺼지
   if (typeof document === 'undefined') return;
   const LAB = { hc: '고대비', sym: '모양으로도 표시', tsp: '글 간격 넓게', tap: '누르는 칸 크게', focus: '선택 위치 강조', scroll: '전투 화면 스크롤', noHover: '자동 설명 끄기', ask: '위험할 때 확인', vib: '진동', wake: '화면 켜 두기' };
   document.addEventListener('click', ev => {
-    const el = ev.target && ev.target.closest ? ev.target.closest('[data-a="optsw"]') : null; if (!el || G.hudEd) return;
+    const el = ev.target && ev.target.closest ? ev.target.closest('[data-a="optsw"]') : null; if (!el) return;
     const k = el.dataset.k; const on = !optGet(k); optSet(k, on);
     toast((LAB[k] || k) + (on ? '을(를) 켰습니다' : '을(를) 껐습니다')); if (k === 'vib' && on && vibOk()) { try { navigator.vibrate(40); } catch (e) { } }
     render(); const x = document.querySelector('[data-a="optsw"][data-k="' + k + '"]'); if (x) x.focus();

@@ -199,14 +199,8 @@ function allocAuto(pk, r, run) {
     if (st === 'i') click('allocgo'); else if (st === 'p') { spendPassive(pk, r); click('allocnext'); } else if (st === 'k') { G0.ksEnsureOffer(run); click('kspick', ksChoice(pk, r, run)); } else if (st === 'a') { spendTree(pk, r); click('allocok'); } else break;
   }
 }
-/* 운명의 저울: 쓸모없는 평범 · 고급(직업에 맞지 않고 끼지 않은 것)만 올린다. 초보는 절반쯤 아무거나 */
-function fatePick(pk, run, r) {
-  const GR = { n: 0, m: 1, r: 2 };
-  const bag = run.bag.map(u => run.inv[u]).filter(x => x && !G0.fateCan(run, x));
-  let c = bag.filter(x => (x.g === 'n' || x.g === 'm') && !G0.classFit(run.p, x.tpl)).sort((a, b) => GR[a.g] - GR[b.g])[0];
-  if (pk === 'novice' && bag.length && r() < 0.5) c = bag[Math.floor(r() * bag.length)];
-  return c ? click('fate', c.uid) : click('fateskip');
-}
+/* 운명의 저울은 0.9.0 덜어내기 1단계에서 뺐다. 옛 저장본의 저울 방은 그냥 지나간다 */
+function fatePick() { return click('fateskip'); }
 /* 이벤트·제단·성소 고르기 */
 let CUR_OUT = null; // A2 측정: 지금 판의 기록(이벤트 선택)
 function restRoom(pk, run, r) {

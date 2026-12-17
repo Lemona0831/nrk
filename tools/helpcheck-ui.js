@@ -8,7 +8,7 @@ module.exports = function (api) {
   const dir = ROOT;
   const FILES = [
     ['ui-info', 'js/54-info-popups.js'], ['ui-text', 'js/60-text-layer.js'], ['ui-hud', 'js/52-battle-hud.js'], ['ui-parts', 'js/53-battle-parts.js'],
-    ['ui-hudfree', 'js/55-hud-free.js'], ['ui-hudedit', 'js/56-hud-editor.js'], ['ui-huddirect', 'js/57-hud-direct.js'], ['ui-hudremote', 'js/57-hud-remote.js'], ['ui-remoteui', 'remote/ui.js'], ['ui-remotepage', 'remote/page.js'], ['ui-tree', 'js/72-skill-tree-screen.js'], ['ui-shop', 'js/46-screens-shop.js'],
+    ['ui-hudlay', 'js/56-hud-layout.js'], ['ui-tree', 'js/72-skill-tree-screen.js'], ['ui-shop', 'js/46-screens-shop.js'],
     ['ui-account', 'js/44-screens-account.js'], ['ui-tut', 'js/48-tutorial-screens.js'], ['ui-end', 'js/70-act-end-screens.js'], ['ui-results', 'js/74-results-viewer.js'], ['ui-tutdata', 'data/tutorial.js'],
     ['ui-settings', 'js/76-sound-render.js'], ['ui-records', 'js/78-records-ui.js'],
   ];
@@ -260,8 +260,6 @@ module.exports = function (api) {
   A('세는 숫자는 모두 5까지입니다', 'CONF.cap = 5', () => E('CONF.cap') === 5);
   A('적이 건 상태를 지운 숫자 2마다 보호 1(올림, 한 번에 3까지)을 얻습니다', 'CONF.per = 2 · CONF.protMax = 3 · want = min(protMax, ceil(e / per))', () => E('CONF.per') === 2 && E('CONF.protMax') === 3 && has('12-state-class-rules.js', 'Math.min(CONF.protMax, Math.ceil(e / CONF.per))'));
   A('보호막 없음: 태우기 피해 0', 'skillHint: 보호막이 0이면 태우기 피해 0', () => has('53-battle-parts.js', "take > 0 ? '보호막 ' + Math.round(take) + ' 태움 → 피해 ' + r1(take * wb.mul) : '보호막 없음: 태우기 피해 0'"));
-  N('내가 적에게 9.4 피해', '편집 화면 미리 보기용 가짜 기록 줄(예시 값)');
-  N('적이 나에게 6.2 피해', '편집 화면 미리 보기용 가짜 기록 줄(예시 값)');
 
   // ───────── 스킬 트리 화면 (72) ─────────
   // 10월 16일 0.8.0 2단계: 옛 "레벨마다 +1"(트리 포인트) · 능력치 창 · 옛 트리 칸 문장은 두 트리 화면으로 바뀌었다. 포인트 문장은 ${PT.pts.lv} 꼴로 코드 값을 그대로 쓴다
@@ -317,23 +315,13 @@ module.exports = function (api) {
     { id: '52-ba:155', text: '2페이즈부터 거울' },
     { id: '48-tu:34', text: '이 장면에서는 쓰러지지 않습니다(생명력 1에서 버팁니다).' },
     // 화면 편집 · 설정의 선택지는 상수에서 만들어 낸다. 만들어 낸 모양 그대로 적는다
-    { id: '56-hu:88', text: '전투 화면 편집 크기 ' + E('HUD_SIZES').map(v => v + '%').join(' ') },
     { id: '76-so:46', text: '글자 크기 ' + E('FS_OPTS').map(v => Math.round(v * 100) + '%').join(' ') },
   ];
   texts['ui-extra'] = extra.map(x => x.text); api.source('ui-extra', extra);
   api.note('ui-hud', '생명력 40 → 30', '예상 피해 줄의 예시 문장(숫자는 예시, 규칙 값 아님)');
-  // 자유 배치(55-hud-free.js)의 안내 문장
-  A('24px 이상 조작할 수 있게 남깁니다', 'FREE_OK = 24: 가려진 칸에 24px 네모가 남는지 본다(hudFreeGuard · hudFreeHasSquare)', () => E('FREE_OK') === 24 && has('55-hud-free.js', 'hudFreeHasSquare(R, obs, FREE_OK)'));
-  A('옛 12열 격자 값에서 다시 만들었습니다', 'FREE_OLD_COLS = 12: hfFromOld가 12열 값을 퍼센트로 바꾼다(hudFreeLegacy)', () => E('FREE_OLD_COLS') === 12 && has('55-hud-free.js', 'x / FREE_OLD_COLS * 100') && has('55-hud-free.js', 'function hudFreeLegacy'));
-  A('화살표 키는 1px, Shift와 함께 누르면 10px 옮깁니다.', 'hudEdKey: const st = ev.shiftKey ? 10 : 1(화살표 키 1px, Shift 10px)', () => has('57-hud-direct.js', "const st = ev.shiftKey ? 10 : 1; hudFreeMoveBy(hudEdTargets(id)"));
-  A('누를 자리가 24px도 남지 않아', 'FREE_OK = 24: 놓은 직후 hudFreeGuard가 어긴 칸을 찾으면 hudEdRevert로 되돌린다', () => E('FREE_OK') === 24 && has('55-hud-free.js', 'hudEdRevert(); const b = bad[0]'));
-  /* 리모콘의 숫자 칸 이름은 "가로 위치(px)" 같은 글이고 범위(-L.ext..L.ext · minw · minh)는 상태 S.lim에서 만들어 낸다. 단추 이름 "위로 1px"의 숫자는 이동 단위(st.step 1 또는 10)다(remote/ui.js, hudRemoteCmd move의 n). */
-  api.note('ui-hudfree', '1번이 Tab으로 가장 먼저', '읽는 순서 보기: 번호는 논리 순서(HUD_MODS) 번호');
-  api.note('ui-hudfree', '"생명력 40 → 30"이 붙습니다', '표시 형태 설명의 예시 문장(숫자는 예시)');
   A('2페이즈부터 거울', '늪의 어머니: 2페이즈는 체력 70% 아래(bossPhase)', () => has('30-enemy-ai.js', 'f > 0.7 ? 1 : f > 0.35 ? 2 : 3') && has('24-clock-damage.js', "boss.boss === 'mother'"));
   A('생명력 1에서 버팁니다', "수련장: ctx.safe 이면 hp를 1로 둔다(checkEnd)", () => has('24-clock-damage.js', 'if (b.p.hp <= 0 && b.ctx.safe) { b.p.hp = 1;'));
   A('최근 20명까지 남습니다', '쓰러진 자의 기록: graves.slice(0, 20)', () => has('66-dungeon-flow.js', 'concat(G.data.graves || []).slice(0, 20)'));
-  A('전투 화면 편집 크기 50% 75% 100% 150% 200%', 'HUD_SIZES = [50, 75, 100, 150, 200], 기본 100', () => q(E('HUD_SIZES')) === '[50,75,100,150,200]' && has('56-hud-editor.js', ': 100); });'));
   A('글자 크기 90% 100% 115% 130%', 'FS_OPTS = [0.9, 1, 1.15, 1.3] (도움말의 90%부터 130%까지와 같다)', () => q(E('FS_OPTS')) === '[0.9,1,1.15,1.3]');
 
 
