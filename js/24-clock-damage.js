@@ -66,7 +66,7 @@ function tickOnce(b) {
   // 플레이어 자원 자연 회복 (전역 T)
   const st0R = p.st; if (!(p.wdSt && p.wdSt.valor) && !(p.asSt && p.asSt.noStam > 0)) { const rg = fxVal(p, 'regen', 0, (a, v) => a + v); if (rg && p.st < p.stMax) fxHit('clothgloves'); p.st = Math.min(p.stMax, p.st + ST_REGEN + rg); } /* M5-1 용맹한 방벽 대가: 스태미나 자연 회복 정지 */ if (p.noRegenR === b.round) p.st = st0R; else if (p.dreamR === b.round) p.st = st0R + (p.st - st0R) * 0.5; /* A2 진통제 · 꿈 연기 */
   p.mp = Math.min(p.mpMax, p.mp + p.mpMax * 0.05 * (hasMod(b, 'calm') ? 2 : 1));
-  if (hasBt(p, 'breath')) p.st = Math.min(p.stMax, p.st + 3);
+  if (hasBt(p, 'breath')) p.st = Math.min(p.stMax, p.st + 3); stPin(p); /* 0.9.0: 행동 자원 하나면 스태미나는 늘 가득 */
   if (hasMod(b, 'holy') || hasMod(b, 'shade')) { p.hp = Math.min(p.hpMax, p.hp + p.hpMax * 0.01); for (const e of alive(b)) e.hp = Math.min(e.hpMax, e.hp + e.hpMax * 0.01); }
   if ((hasMod(b, 'ceiling') || hasMod(b, 'pillar')) && T % 4 === 0) { logp(b, 'sys', '천장에서 돌이 쏟아진다'); hurtPlayer(b, 4, { aoe: 1, label: '무너지는 천장' }); for (const e of alive(b).slice()) if (e.role !== 'root' && e.role !== 'crown') hurtEnemy(b, e, 4, { aoe: 1, label: '무너지는 천장' }); if (b.over) return; }
   // 보스 전역 기믹

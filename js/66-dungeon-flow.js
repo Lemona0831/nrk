@@ -429,7 +429,7 @@ function battleContinue() {
   queueDrops(q);
 }
 /* 순찰대 보상의 소모품 후보 셋: 그 챕터에 나오는 소모품(챙길 수 있는 것) 가운데 서로 다른 셋 */
-function patrolCons(run) { const ch = run.ch || 1; const ids = Object.keys(CONS).filter(k => (CONS[k].ch || 1) <= ch && !(CONS[k].only && CONS[k].only !== ch) && CONS[k].use !== 'none' && (CONS[k].dw == null || CONS[k].dw > 0)); const out = []; while (out.length < 3 && ids.length) out.push(ids.splice(Math.floor(Math.random() * ids.length), 1)[0]); return out; }
+function patrolCons(run) { const ch = run.ch || 1; const ids = Object.keys(CONS).filter(k => !consGone(k) && (CONS[k].ch || 1) <= ch && !(CONS[k].only && CONS[k].only !== ch) && CONS[k].use !== 'none' && (CONS[k].dw == null || CONS[k].dw > 0)); const out = []; while (out.length < 3 && ids.length) out.push(ids.splice(Math.floor(Math.random() * ids.length), 1)[0]); return out; }
 function patrolPick(k) {
   const run = G.run, P = run && run.patrolPend; if (!P) return; const ch = run.ch || 1; run.patrolPt = run.patrolPt || {};
   if (k === 'pt') { if ((run.patrolPt[ch] || 0) >= AMBUSH.ptMax) return; run.patrolPt[ch] = (run.patrolPt[ch] || 0) + 1; ptBonus(run, 1, '순찰대'); }

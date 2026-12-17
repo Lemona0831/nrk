@@ -12,7 +12,7 @@ module.exports = function (api) {
   add('help', '교대가 두 번 이어지면 켜지는', '소스: altF.run === 2는 sbRunNow ≥ 2일 때 켜지고, 쓰면 p.sbRun = 0', E => has("(e.run === 2 ? b.sbRunNow >= 2 : true)") && has('p.sbRun = b.sbRun2 ? 0 : b.sbRunNow')); // 10월 16일 0.8.0 2단계: 교대 보상은 sbAltMerge가 맞는 것끼리 합친다(판정은 같다)
   add('help', '한 차례에 2번까지입니다', '상수: MONK.ctrMax=' + E('MONK.ctrMax') + ', 소스: hurtPlayer가 ctrN < monkCtrMax(p)를 본다(M5-2: 3 → 2, 금강 자세 3 · 역천권 제한 없음)', E => E('MONK.ctrMax') === 2 && has('(p.ctrN || 0) < monkCtrMax(p)'));
   add('help', '▶ 공격 한 번이 기 1을 써서', '소스: 강화 ×1.25(수도승 ⚡ 제외, curFast), 실행: 강화 1 → ×1.25', E => has("if (p.s.empower && !(p.build === 'monk' && b.curFast") && E(`(() => { const b = __mk("monk"); addS(b, b.p, "empower", 1); return Math.abs(outDmg(b, 100, {}) - 125) < 1e-9; })()`));
-  add('help', '힘은 강공격 붕괴 +5', '소스: 강공격 붕괴 35 + 5 × floor(힘/10), 실행: 민첩 20이면 흘리기 스태미나 −2', E => has("(isCaster(p) && !isV2(p) ? 30 : 35) + 5 * Math.floor(stat(p, 'str') / 10)") && E(`(() => { const b = __mk("warden"); const p = b.p; const c0 = dodgeCost(p); p.stat.dex = 20; return c0 - dodgeCost(p) === 2; })()`));
+  add('help', '힘은 강공격 붕괴 +5', '소스: 강공격 붕괴 35 + 5 × floor(힘/10)', E => has("(isCaster(p) && !isV2(p) ? 30 : 35) + 5 * Math.floor(stat(p, 'str') / 10)"));
   add('help', '기본 피해 = 원소 합계', '상수: ELEM.Cw=' + E('ELEM.Cw') + ' · D=' + E('ELEM.D') + ' · Bk=' + E('ELEM.Bk') + ', 소스: elemShock가 세 상수를 쓴다', E => E('ELEM.Cw') === 2 && E('ELEM.D') === 3 && E('ELEM.Bk') === 12 && src('elemShock').includes('ELEM.D') && src('elemShock').includes('ELEM.Bk') && src('elemShock').includes('ELEM.Cw'));
 
   /* ===== 쿨타임 · 스태미나 · 플라스크 · 행동 ===== */
@@ -25,17 +25,12 @@ module.exports = function (api) {
   // S-4 6번: 도움말 문장을 둘로 나눠(괄호 풀기 · 몸 빼기 → 피하기) 같은 대조를 두 문장에 건다
   for (const f of ['실제로 낸 유산이 1 이하인 스킬로 생명력 · 보호 · 보호막 · 피하기를 얻으면 다음 내 차례가 시작될 때 유산이 차지 않습니다', '긴 전투에서 2 차는 차례도 같습니다']) add('help', f, 'S-2 · S-3 · S-5(10월 24일 만든 사람): ysSpend가 낸 비용 c <= 1인 ysGuardFx(회복 · 보호 · 보호막 · 회피) 칸이면 b.ysNoTurn, chargeEv(turn)이 그 차례 충전 n(긴 전투 2 포함)을 0으로. tools/ys-heal-check.js', E => has('if (ysGuardFx(s) && c <= 1') && has('if (b.ysNoTurn) {') && E('YUSAN.longFrom') > 0 && E("YS_GUARD_K.join()") === 'ward,wardPer,wardFill,sbSinWall,evade,elProtR');
   add('help', '🔄 스킬은 조건을 이루면 유산 +1을 돌려줍니다(차례마다 한 번)', '10월 15일 유산 1차 시제품: hastenBranch → ysRefund(라운드에 한 번, YUSAN.refund=' + E('YUSAN.refund') + ')', E => E('hastenBranch.toString()').includes('ysRefund') && E('YUSAN.refund') === 1);
-  add('help', '30까지 차거나', '소스: p.exhaust && p.st >= 30이면 풀림, 스태미나 플라스크는 exhaust = 0', E => has('if (p.exhaust && p.st >= 30) p.exhaust = 0;') && has('p.st += add; p.exhaust = 0;'));
-  add('help', '전투가 끝나면 최소 50까지', '소스: endBattleCarry p.st = max(p.st, 50)', E => has('p.st = Math.max(p.st, 50); p.exhaust = 0;'));
-  add('help', '"출혈 2"처럼 걸 상태', '상수: EKW.archerBleed=' + E('EKW.archerBleed') + '(사수 예고 예시)', E => E('EKW.archerBleed') === 2);
   add('help', '스태미나 플라스크는 전투에 한 번 유산 +1을 줍니다', '10월 15일 유산 1차 시제품: 스태미나 플라스크 b.ysFlask, YUSAN.flask=' + E('YUSAN.flask'), E => has('if (isV2(p) && !b.ysFlask) { b.ysFlask = 1; ysAdd(b, YUSAN.flask') && E('YUSAN.flask') === 1);
-  add('help', '샘과 야영지에서 셋 다 1씩', '소스: 샘은 life + 1 · mana + 1 · stam + 1, 야영지는 세 플라스크 각 +1', E => has("p.flask.mana = Math.min(flaskCap(p, 'mana'), p.flask.mana + 1); p.flask.stam = Math.min(flaskCap(p, 'stam'), (p.flask.stam || 0) + 1)") && has("for (const fk of ['life', 'mana', 'stam']) p.flask[fk] = Math.min(flaskCap(p, fk), (p.flask[fk] || 0) + 1)"));
   add('help', '파수꾼은 보호막 6을 얻습니다', '상수: WARD.guard=' + E('WARD.guard') + ' · cap=30%, 소스: 방어가 addWard(wdGuardWard(p)), 전투가 끝나면 p.ward = 0', E => E('WARD.guard') === 6 && pct(E('WARD.cap')) === 30 && has("if (p.build === 'warden') { const g = addWard(b, p, wdGuardWard(p));") && has('let v = (p.wdSt && p.wdSt.valor ? WD_BOUND.valorGuard : WARD.guard)') && E('wdGuardWard(__mk("warden").p)') === E('WARD.guard') && has('p.ward = 0; p.thorn = null;'));
   add('help', '적 하나를 골라 그 적의 다음 단일 공격 피해를 60%', '실행: parryRed 파수꾼 · 사냥꾼 0.6, 암살자 0.7', E => E(`(() => { const a = __mk("assassin"), w = __mk("warden"); return parryRed(w.p) === 0.6 && parryRed(a.p) === 0.7; })()`));
 
   /* ===== 화면과 조작 ===== */
   add('help', '숫자 키 1부터 9까지는', "소스: onKey가 /^[1-9]$/ 키를 행동 버튼 data-k에 잇는다", E => has("/^[1-9]$/.test(ev.key)") && has('.ab[data-k="'));
-  add('help', '" 같은 숫자가 보입니다', '실행: 강공격 스태미나 HEAVY_COST, 70 − ' + E('HEAVY_COST') + ' = ' + (70 - E('HEAVY_COST')), E => E('heavyCost(__mk("warden").p)') === E('HEAVY_COST'));
   add('help', '글자 크기(90%부터 130%까지)', '상수: FS_OPTS=' + E('FS_OPTS.join()'), E => E('Math.min(...FS_OPTS)') === 0.9 && E('Math.max(...FS_OPTS)') === 1.3);
   add('help', '한 차례에 1개, 한 전투에 5개(가혹 3개)까지', '상수: CONS_TURN=' + E('CONS_TURN') + ' · CONS_FIGHT=' + E('JSON.stringify(CONS_FIGHT)'), E => E('CONS_TURN') === 1 && E('CONS_FIGHT.normal') === 5 && E('CONS_FIGHT.hard') === 3);
   add('help', '각각 챕터마다 3번(가혹 2번), 연기 폭탄은 2번(가혹 1번)', '상수: CONS_CH=' + E('JSON.stringify(CONS_CH)'), E => E('CONS_CH.unmod.normal') === 3 && E('CONS_CH.lootx.hard') === 2 && E('CONS_CH.escape.normal') === 2 && E('CONS_CH.escape.hard') === 1);

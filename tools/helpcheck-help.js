@@ -26,7 +26,7 @@ module.exports = function (api) {
 
   /* ===== 직업 규칙 ===== */
   add('help', '중독은 라운드가 끝날 때마다', 'tickOnce: 중독 N이 N 피해를 주고 1 줄어듦', E => E(`(() => { const b = __mk("assassin", 5); const e = b.en[0]; addS(b, e, "poison", 5); const h = e.hp, n0 = st(e, "poison"); tickOnce(b); return n0 === 5 && st(e, "poison") === 4 && h - e.hp > 0; })()`));
-  add('help', '흘리기는 피해를 70% 줄이고', 'parryRed: 암살자 0.7, 그 밖 0.6 / dodgeCost: 암살자 25, 그 밖 30 (능력치 0)', E => E(`(() => { const a = __mk("assassin"), w = __mk("warden"); return parryRed(a.p) === 0.7 && dodgeCost(a.p) === 25 && parryRed(w.p) === 0.6 && dodgeCost(w.p) === 30; })()`));
+  add('help', '흘리기는 피해를 70% 줄입니다', 'parryRed: 암살자 0.7, 그 밖 0.6', E => E(`(() => { const a = __mk("assassin"), w = __mk("warden"); return parryRed(a.p) === 0.7 && parryRed(w.p) === 0.6; })()`));
   add('help', '파수꾼: 방어할 때마다', 'WARD.guard=' + E('WARD.guard') + ', WARD.cap=' + E('WARD.cap') + ', 실행: 파수꾼이 방어하면 보호막 +WARD.guard(wdGuardWard, 능력치 0 · 노드 없음)', E => E('WARD.guard') === 6 && E('WARD.cap') === 0.3 && E('wdGuardWard(__mk("warden", 5).p)') === E('WARD.guard') && JS('32-player-action.js').includes("if (p.build === 'warden') { const g = addWard(b, p, wdGuardWard(p));")); // 0.8.0: 옛 actionRun 대조는 낡아 실행 대조로 바꿨다
   add('help', '보호막은 최대 생명력의 30%', 'WARD.cap=0.3, wardMax = 생명력 × 0.3', E => E(`(() => { const b = __mk("warden", 5); return Math.abs(wardMax(b.p) - b.p.hpMax * WARD.cap) < 1 && WARD.cap === 0.3; })()`));
   add('help', '후열 적의 공격은 절반만', 'WARD.back=' + E('WARD.back') + ' (hurtPlayer: 후열 공격은 d × WARD.back까지만 보호막이 받음)', E => E('WARD.back') === 0.5 && src('hurtPlayer').includes('d * WARD.back'));
@@ -45,16 +45,14 @@ module.exports = function (api) {
   add('help', '힘은 1점마다 생명력', 'calcHpMax 힘 +1 · 체력 +3, 붕괴 +1%(addBreak)', E => E(`(() => { const b = __mk("warden", 5); const p = b.p, h0 = calcHpMax(p); p.stat.str = 10; const h1 = calcHpMax(p); p.stat.str = 0; p.stat.con = 10; const h2 = calcHpMax(p); return h1 - h0 === 10 && h2 - h0 === 30; })()`) && src('addBreak').includes("0.01 * stat(b.p, 'str')"));
   add('help', '원소술사·해금 3은 힘과 지능 중 높은 값', '전 직업 실제 outDmg: 주 능력치/힘 중 높은 값 1%/점, 합산 제외, 힘 우위 보존', E => E(`(() => { const primary={assassin:'dex',hunter:'dex',elementalist:'int',bloodmage:'int'}; for(const build of Object.keys(TREE2))for(const str of [0,10,30])for(const attack of [0,20]) { const p=mkPlayer(build,{}, {str,dex:attack,int:attack}),b=newBattle(p,[mkEnemy('bruiser',false,0)],{}),expected=1+.01*(primary[build]?Math.max(str,attack):str); if(Math.abs(outDmg(b,10,{weapon:1})-10*expected)>1e-7)return false; } return true; })()`));
   add('help', '예: 힘 10·민첩 20인 사냥꾼', '실행: 기준 피해 10 → 12, 보너스 20%', E => E(`(() => { const p=mkPlayer('hunter',{}, {str:10,dex:20}),b=newBattle(p,[mkEnemy('bruiser',false,0)],{});return Math.abs(outDmg(b,10,{weapon:1})-12)<1e-7; })()`));
-  add('help', '민첩은 1점마다 스태미나', 'calcStMax +1, parryRed +0.005, 속도 +0.005', E => E(`(() => { const b = __mk("warden", 5); const p = b.p, s0 = calcStMax(p), r0 = parryRed(p); p.stat.dex = 10; return calcStMax(p) - s0 === 10 && Math.abs(parryRed(p) - r0 - 0.05) < 1e-9; })()`) && src('pSpeed').includes("0.005 * stat(p, 'dex')"));
+  add('help', '민첩은 1점마다 흘리기로', 'parryRed +0.005, 속도 +0.005', E => E(`(() => { const b = __mk("warden", 5); const p = b.p, r0 = parryRed(p); p.stat.dex = 10; return Math.abs(parryRed(p) - r0 - 0.05) < 1e-9; })()`) && src('pSpeed').includes("0.005 * stat(p, 'dex')"));
   add('help', '지능 1점마다', 'dotMul = 1 + 0.02 × 지능, 터뜨리는 피해(poisonTotal 쪽)도 dotMul', E => E(`(() => { const b = __mk("assassin", 5); b.p.stat.int = 10; return Math.abs(dotMul(b.p) - 1.2) < 1e-9; })()`));
   add('help', '체력은 1점마다', 'calcHpMax 체력 ×3', E => E(`(() => { const b = __mk("warden", 5); const p = b.p, h0 = calcHpMax(p); p.stat.con = 7; return calcHpMax(p) - h0 === 21; })()`));
   add('help', '의지는 1점마다', 'addWard · healMul 1 + 0.02 × 의지, 상태 버티기 min(0.25, 0.01 × 의지)', E => E(`(() => { const b = __mk("warden", 5); const p = b.p; p.stat.wil = 10; return Math.abs(healMul(p) - 1.2) < 1e-9; })()`) && src('addWard').includes("0.02 * stat(p, 'wil')") && src('addS').includes("Math.min(0.25, 0.01 * stat(u, 'wil'))"));
-  add('help', '같은 능력치가 10점이 될 때마다', '힘: heavy 붕괴 +5 × floor(힘/10), 민첩: dodgeCost −floor(민첩/10)', E => E(`(() => { const b = __mk("warden", 5); const p = b.p; const c0 = dodgeCost(p); p.stat.dex = 10; return c0 - dodgeCost(p) === 1; })()`) && src('playerAct').includes("5 * Math.floor(stat(p, 'str') / 10)"));
+  add('help', '같은 능력치가 10점이 될 때마다', '힘: heavy 붕괴 +5 × floor(힘/10)', E => src('playerAct').includes("5 * Math.floor(stat(p, 'str') / 10)"));
 
   /* ===== 라운드와 순서 ===== */
-  add('help', '속도 1.5 이상인 적은', 'RND_TWICE=' + E('RND_TWICE'), E => E('RND_TWICE') === 1.5);
   add('help', '⚡빠른 행동 1번과', '한 차례: 빠른 행동 1번 + 주 행동 1번(b.bonusUsed)', E => src('finishPlayer').includes('bonusUsed'));
-  add('help', '느린 행동(강공격, 느린 스킬)은 두 칸', 'actionList: 빠른 행동 뒤 time ≥ 1.25는 막힘', E => src('actionList').includes('a.time >= 1.25'));
   add('help', '묶음 표시입니다', '문장에 숫자는 한 줄 · 두 줄뿐(묶음 모양)', E => true);
 
   /* ===== 가혹 모드 · 목표 · 표식 ===== */
@@ -66,18 +64,9 @@ module.exports = function (api) {
   add('help', '유산은 모든 스킬이 함께 쓰고 최대 5입니다', 'YUSAN.cap=' + E('YUSAN.cap') + ' · start=' + E('YUSAN.start'), E => E('YUSAN.cap') === 5 && E('YUSAN.start') === 5);
   add('help', '에 성공하면 라운드에 한 번 1 더 찹니다', 'YUSAN.resp=' + E('YUSAN.resp') + ', 소스: ysResp0이 라운드(ysR)마다 한 번(ysRespMax 기본 1)', E => E('YUSAN.resp') === 1 && src('ysResp0').includes('const mx = 1 + fxVal(p, \'ysRespMax\''));
   add('help', '그 대응으로 충전을 받으면 유산 1이 더 찹니다(전투마다 2번)', 'YS_CHAN.max=' + E('YS_CHAN.max') + ', 데이터: KS_LIST 무너뜨린 숨 · 흘린 숨 · 막아 낸 숨 = 제어 · 기민 · 생존', E => E('YS_CHAN.max') === 2 && E(`KS_LIST.ks_brkbreath.dir === 'ct' && KS_LIST.ks_slipbreath.dir === 'ag' && KS_LIST.ks_blockbreath.dir === 'sv'`));
-  add('help', '스태미나는 강공격(35)', 'heavyCost=HEAVY_COST=' + E('HEAVY_COST') + ', guardCost=20, dodgeCost=30(암살자 25)', E => E(`(() => { const b = __mk("warden"); const p = b.p; return heavyCost(p) === 35 && HEAVY_COST === 35 && guardCost(p) === 20 && dodgeCost(p) === 30; })()`));
-  add('help', '라운드가 끝날 때마다 10씩 차고', 'ST_REGEN=' + E('ST_REGEN'), E => E('ST_REGEN') === 10);
-  add('help', '0이 되면 탈진해서', '탈진: 피해 ×1.2, 30에서 풀림, 전투 끝 최소 50', E => src('hurtPlayer').includes('if (p.st <= 0 || p.exhaust) d *= 1.2') && src('finishPlayer').includes('if (p.exhaust && p.st >= 30) p.exhaust = 0') && src('endBattleCarry').includes('Math.max(p.st, 50)'));
-  add('help', '세 가지이고, 각각 처음에는 3번까지', '플라스크 life · mana · stam 각 3, flaskMax 3', E => E(`(() => { const b = __mk("warden"); const f = b.p.flask; return f.life === 3 && f.mana === 3 && f.stam === 3 && b.p.flaskMax === 3; })()`));
   add('help', '낀 플라스크에 따라, 처음 30%', 'START_GEAR.flask=' + E('START_GEAR.flask'), E => pct(E('START_GEAR.flask')) === 30);
-  add('help', '마시면 막음 2가 생겨', '정화 플라스크: block 2', E => E(`(() => { const b = __mk("warden"); const p = b.p; if (p.s.block) return false; p.flask.mana = 3; const nb = 2 + fxAdd(p, 'blockAdd', p); return nb === 2 && playerAct.toString().includes("const nb = 2 + fxAdd(p, 'blockAdd', p)"); })()`));
-  add('help', '스태미나 60 회복', 'STAM_FLASK=' + E('STAM_FLASK'), E => E('STAM_FLASK') === 60);
   add('help', '기본 공격(▶): 비용 없음', 'BRK_RULE.basic0=' + E('BRK_RULE.basic0') + ', 실행: 기본 공격 한 번에 붕괴 +0 (M5-7)', E => E('BRK_RULE.basic0') === true && E(`(() => { const b = __mk("warden"); const e = b.en[0]; const k0 = e.brk || 0; playerAct(b, "basic", e.id); return (e.brk || 0) - k0 === 0; })()`));
-  add('help', '강공격(⏳): 스태미나 35', 'HEAVY_COST=' + E('HEAVY_COST') + ', heavyCost(파수꾼)=35', E => E('HEAVY_COST') === 35 && E('heavyCost(__mk("warden").p)') === 35);
   add('help', '170% 피해, 붕괴 40', 'HEAVY_V2=' + E('HEAVY_V2') + ', BRK_RULE.heavyMul=' + E('BRK_RULE.heavyMul') + ', 실행: 강공격 한 번에 붕괴 35 × 1.15 = 40.25(반올림 40)', E => pct(E('HEAVY_V2')) === 170 && E(`(() => { const b = __mk("warden"); const e = b.en[0]; const k0 = e.brk || 0; b.p.st = b.p.stMax; playerAct(b, "heavy", e.id); return Math.round((e.brk || 0) - k0) === 40; })()`));
-  add('help', '방어(▶): 스태미나 20', 'guardCost=20, 방어 중 직접 피해 ×0.5, 파수꾼 보호막 WARD.guard', E => E(`(() => { const b = __mk("monk"); const p = b.p; p.guard = 1; p.ward = 0; const hp0 = p.hp; hurtPlayer(b, 100, { label: "시험" }); const a = hp0 - p.hp; p.guard = 0; p.hp = hp0; hurtPlayer(b, 100, { label: "시험" }); const c = hp0 - p.hp; return Math.abs(a / c - 0.5) < 0.02; })()`) && E('guardCost(__mk("warden").p)') === 20);
-  add('help', '스태미나 30(암살자 25)', 'dodgeCost', E => E(`(() => { const a = __mk("assassin"), w = __mk("hunter"); return dodgeCost(a.p) === 25 && dodgeCost(w.p) === 30; })()`));
   add('help', '강타를 흘리면 그 적의 붕괴 게이지가 25', 'src: 강타를 흘리면 붕괴 25', E => src('hurtPlayer').includes('if (o.charged) { addBreak(b, o.src, 25);'));
   add('help', '줄이는 몫이 20%p 작습니다', 'PARRY_BIG=' + E('PARRY_BIG'), E => pct(E('PARRY_BIG')) === 20);
   add('help', '원소 합계 = 화상', '원소 합계 상한 ELEM.cap=16', E => E('ELEM.cap')===16 && src('elemShock').includes('Math.min(ELEM.cap'));
@@ -107,7 +96,6 @@ module.exports = function (api) {
   add('help', '가방의 장비는 산 값의 25%에 팝니다', '실행: sellOf(고급 1챕터) = floor(가격 × 0.25)', E => E('sellOf({g:"m",ch:1})') === Math.floor(E('priceOf("m",1)') * 0.25));
   add('help', '강공격은 40, 강타를 흘리면 25 찹니다', 'BRK_RULE.basic0 · heavyMul=' + E('BRK_RULE.heavyMul') + ', 실행: 기본 공격 +0 · 강공격 +40.25, 소스: 강타를 흘리면 addBreak 25', E => E('BRK_RULE.basic0') === true && E(`(() => { const r = []; for (const id of ["basic", "heavy"]) { const b = __mk("warden"); const e = b.en[0]; const k0 = e.brk || 0; b.p.st = b.p.stMax; playerAct(b, id, e.id); r.push(Math.round((e.brk || 0) - k0)); } return r.join(); })()`) === '0,40' && src('hurtPlayer').includes('if (o.charged) { addBreak(b, o.src, 25);'));
   add('help', '기본 공격은 붕괴를 채우지 않으니', 'BRK_RULE.basic0=' + E('BRK_RULE.basic0'), E => E('BRK_RULE.basic0') === true);
-  add('help', '전투에 한 번 유산 +1.', 'YUSAN.flask=' + E('YUSAN.flask') + ', 소스: 스태미나 플라스크 b.ysFlask', E => E('YUSAN.flask') === 1 && JS('32-player-action.js').includes('if (isV2(p) && !b.ysFlask) { b.ysFlask = 1; ysAdd(b, YUSAN.flask'));
   add('help', '약초 4개(가혹 5개)로 생명력 플라스크 한 칸', 'CONS_BREW=' + E('JSON.stringify(CONS_BREW)'), E => E('CONS_BREW.herb.normal') === 4 && E('CONS_BREW.herb.hard') === 5 && E('CONS_BREW.leaf.normal') === 3 && E('CONS_BREW.leaf.hard') === 4 && E('CONS_BREW.herb.flask') === 'life' && E('CONS_BREW.leaf.flask') === 'stam');
   add('help', '빙결: 원소술사가 싸울 때 둔화가 가득 차면(3)', 'KW.chill=' + E('KW.chill') + ' · EL5_BOUND.frzBrk=' + E('EL5_BOUND.frzBrk'), E => E('KW.chill') === 3 && E('EL5_BOUND.frzBrk') === 40);
   add('help', '강적 · 보스는 얼지 않고 대신 붕괴 +40', 'EL5_BOUND.frzBrk=' + E('EL5_BOUND.frzBrk'), E => E('EL5_BOUND.frzBrk') === 40);

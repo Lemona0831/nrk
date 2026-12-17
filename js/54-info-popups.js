@@ -14,8 +14,8 @@ const SDESC = {
 };
 /* 주문직의 기본 공격·강공격은 캔트립·집중 주문이다 */
 function actInfo(p, id) {
-  if (isCaster(p) && isV2(p) && id === 'basic') return CANTRIP[p.build] + '. 비용 없이 원거리 주문을 쏜다. 피해는 무기 피해의 ' + Math.round(((BUILDS[p.build] || {}).wpnMul || 1) * 100) + '%. 후열에 닿고 방패병에게 막히지 않는다. ' + brkBasicTxt() + ' 스태미나는 채우지 않는다.'; // 원소술사 (10월 7일)
-  if (isCaster(p) && isV2(p) && id === 'heavy') return '집중 주문. 스태미나 ' + heavyCost(p) + '. 원거리, 무기 피해의 ' + Math.round(((BUILDS[p.build] || {}).wpnMul || 1) * HEAVY_V2 * 100) + '%, 붕괴 게이지 +' + Math.round((35 + 5 * Math.floor(stat(p, 'str') / 10) + (p.eq.weapon === 'maul' ? 20 : 0)) * (BRK_RULE.basic0 ? BRK_RULE.heavyMul : 1)) + '. 후열에 닿는다. 느린 행동이라 빠른 칸과 주 행동을 함께 쓴다.';
+  if (isCaster(p) && isV2(p) && id === 'basic') return CANTRIP[p.build] + '. 비용 없이 원거리 주문을 쏜다. 피해는 무기 피해의 ' + Math.round(((BUILDS[p.build] || {}).wpnMul || 1) * 100) + '%. 후열에 닿고 방패병에게 막히지 않는다. ' + brkBasicTxt(); // 원소술사 (10월 7일)
+  if (isCaster(p) && isV2(p) && id === 'heavy') return '집중 주문. ' + costTxt(p, heavyCost(p)) + '. 원거리, 무기 피해의 ' + Math.round(((BUILDS[p.build] || {}).wpnMul || 1) * HEAVY_V2 * 100) + '%, 붕괴 게이지 +' + Math.round((35 + 5 * Math.floor(stat(p, 'str') / 10) + (p.eq.weapon === 'maul' ? 20 : 0)) * (BRK_RULE.basic0 ? BRK_RULE.heavyMul : 1)) + '. 후열에 닿는다.' + (ysOne(p) ? '' : ' 느린 행동이라 빠른 칸과 주 행동을 함께 쓴다.');
   if (isCaster(p) && id === 'basic') return CANTRIP[p.build] + '. 비용 없이 원거리 주문을 쏜다. 피해는 무기 피해의 90%. 후열에 닿고 방패병에게 막히지 않는다. 붕괴 게이지 +10. 스태미나는 채우지 않는다.';
   if (isCaster(p) && id === 'heavy') return '집중 주문. 스태미나 40. 원거리, 무기 피해의 160%, 붕괴 게이지 +30. 느린 행동이라 빠른 칸과 주 행동을 함께 쓴다.';
   if (isV2(p) && AINFO2[id]) return AINFO2[id](p);
@@ -24,9 +24,11 @@ function actInfo(p, id) {
 /* 0.6a.2 직업의 공용 행동 설명: 엔진 값에서 바로 만든다 (10월 3일: 0.6a 문장이 남아 강공격 180%, 흘리기 60%, 플라스크가 지운다고 나왔다) */
 /* M5-7: 기본 공격 붕괴 문장(규칙을 켜면 "채우지 않음") */
 const brkBasicTxt = () => BRK_RULE.basic0 ? '기본 공격은 붕괴를 채우지 않는다(반격 · 강공격 · 스킬은 채운다).' : '붕괴 게이지 +10.';
+const costTxt = (p, c) => ysOne(p) ? (c ? '유산 ' + c : '비용 없음') : '스태미나 ' + c;
 const AINFO2 = {
-  heavy: p => '스태미나 ' + heavyCost(p) + '. 무기 피해의 ' + Math.round(heavyBase(p) / wpnDmg(p) * 100) + '%, 붕괴 게이지 +' + Math.round((35 + 5 * Math.floor(stat(p, 'str') / 10) + (p.eq.weapon === 'maul' ? 20 : 0)) * (BRK_RULE.basic0 ? BRK_RULE.heavyMul : 1)) + '. 강타 · 영창 · 겨누기를 모으는 적을 치면 붕괴 +' + YUSAN.heavyTele + ' 더. 느린 행동이라 빠른 칸과 주 행동을 함께 쓴다.',
-  dodge: p => '스태미나 ' + dodgeCost(p) + '. 고른 적의 다음 공격 피해를 ' + Math.round(parryRed(p) * 100) + '% 줄인다. 그 공격이 강타였다면 그 적의 붕괴 게이지 +25. 광역 공격과 상태 피해는 흘리지 못한다. 강적·보스의 공격은 ' + Math.round(PARRY_BIG * 100) + '%p 덜 줄인다. 내 다음 차례까지 유효하다.',
+  heavy: p => costTxt(p, heavyCost(p)) + '. 무기 피해의 ' + Math.round(heavyBase(p) / wpnDmg(p) * 100) + '%, 붕괴 게이지 +' + Math.round((35 + 5 * Math.floor(stat(p, 'str') / 10) + (p.eq.weapon === 'maul' ? 20 : 0)) * (BRK_RULE.basic0 ? BRK_RULE.heavyMul : 1)) + '. 강타 · 영창 · 겨누기를 모으는 적을 치면 붕괴 +' + YUSAN.heavyTele + ' 더.' + (ysOne(p) ? '' : ' 느린 행동이라 빠른 칸과 주 행동을 함께 쓴다.'),
+  guard: p => costTxt(p, guardCost(p)) + '. 내 다음 차례까지 받는 피해가 절반이 된다. 그동안 공격하지 않는다.',
+  dodge: p => costTxt(p, dodgeCost(p)) + '. 고른 적의 다음 공격 피해를 ' + Math.round(parryRed(p) * 100) + '% 줄인다. 그 공격이 강타였다면 그 적의 붕괴 게이지 +25. 광역 공격과 상태 피해는 흘리지 못한다. 강적·보스의 공격은 ' + Math.round(PARRY_BIG * 100) + '%p 덜 줄인다. 내 다음 차례까지 유효하다.',
   flaskL: p => '생명력을 ' + Math.round(flaskHealFrac(p) * healMul(p) * 100) + '% 채운다. 걸린 상태는 지우지 않는다. 빠른 행동이라 마신 뒤에도 주 행동을 한다.',
   flaskM: p => '마시면 막음 ' + Math.min(KW.block, 2 + fxAdd(p, 'blockAdd', p)) + ': 다음에 걸리려는 해로운 상태를 그만큼 튕겨 낸다. 이미 걸린 상태는 지우지 않는다. 빠른 행동이다.',
   flaskS: p => '스태미나를 ' + Math.round(STAM_FLASK * fxVal(p, 'stamMul', 1, (a, v) => a * v)) + ' 채우고 탈진을 푼다. 전투에 한 번 유산 +1. 빠른 행동이라 마신 뒤에도 주 행동을 한다.',
@@ -34,8 +36,8 @@ const AINFO2 = {
 const AINFO = {
   basic: '비용 없이 무기로 친다. 피해는 무기 피해. 붕괴 게이지 +10. 스태미나는 채우지 않는다.',
   heavy: '스태미나 40. 피해 180%, 붕괴 게이지 +35. 느린 행동이라 빠른 칸과 주 행동을 함께 쓴다.',
-  guard: '스태미나 20. 내 다음 차례까지 받는 피해가 절반이 된다. 그동안 공격하지 않는다.',
-  dodge: '스태미나 30. 적 하나를 골라(적 카드 선택, 없으면 강타 예고한 적) 그 적의 다음 단일 공격 피해를 60% 줄인다. 강타였다면 그 적의 붕괴 게이지 +25. 내 다음 차례까지 유효. 광역·상태 피해는 흘리지 못한다.',
+  guard: '비용 없음. 내 다음 차례까지 받는 피해가 절반이 된다. 그동안 공격하지 않는다.',
+  dodge: '비용 없음. 적 하나를 골라(적 카드 선택, 없으면 강타 예고한 적) 그 적의 다음 단일 공격 피해를 60% 줄인다. 강타였다면 그 적의 붕괴 게이지 +25. 내 다음 차례까지 유효. 광역·상태 피해는 흘리지 못한다.',
   flaskL: '충전 1. 생명력 30% 회복 + 중독·출혈·점화·냉각 해제. 빠른 행동이라 마신 뒤에도 주 행동을 한다.',
   flaskM: '충전 1. 마나 40% 회복 + 약화·취약 해제. 빠른 행동.',
   flee: '성공하면 이 방을 떠나고 전리품을 잃는다. 실패하면 느린 행동이 된다. 보스전에서는 못 쓴다.',
@@ -58,7 +60,7 @@ function infoHtml(key) {
   const H = (t, body) => `<b class="pt">${esc(t)}</b>${body}`;
   const P = s => `<p>${esc(s)}</p>`;
   if (key === 'bar:ys' && b) { const p = b.p; return H('유산 ' + ysNow(p) + '/' + ysCapOf(p), P('스킬은 유산을 씁니다(비용 1 · 2 · 3 · 4). 전투를 가득 찬 채 시작하고, 둘째 차례부터 내 차례가 시작될 때 +1 찹니다' + (YUSAN.longFrom ? '(' + (YUSAN.longFrom + 1) + '번째 차례부터는 +2)' : '') + '. 유산은 내 차례에만 씁니다.') + P('대응에 성공하면 +1, 라운드에 한 번: 막기 · 흘리기 · 무너뜨리기 · 끊기 · 먼저 치우기.') + P('스태미나 플라스크는 전투에 한 번 유산 +1을 더 줍니다.')); } // 10월 15일 유산 1차 시제품
-  if (key === 'bar:st' && b) { const p = b.p; return H('스태미나', P('지금 강공격 ' + heavyCost(p) + ', 방어 ' + guardCost(p) + ', 흘리기 ' + dodgeCost(p) + '이 듭니다. 라운드가 끝날 때마다 10씩 차고, 스태미나 플라스크로 60을 채웁니다. 기본 공격은 스태미나를 채우지 않습니다. 0이 되면 탈진합니다.')); } /* 10월 7일: 직업마다 다른 흘리기 비용을 그대로 */
+  if (key === 'bar:st' && b) return H('스태미나', P('스태미나는 없습니다. 강공격은 스킬처럼 유산을 씁니다.'));
   if (parts[0] === 'tn' && G.run && G.run.atree) { // 10월 16일 0.8.0 2단계: 액티브 트리 노드
     const s = SK2[parts[1]]; if (!s) return ''; const own = s.start || G.run.atree.own.includes(s.id); const why = own ? null : atWhy(G.run, s.id); const ss = skOf(G.run.p, s.id) || s;
     return H(s.n, P((s.start ? '시작 스킬 · 늘 끼움' : s.b + (own ? ' · 열림' : '')) + '. ' + skHead(ss)) + (skDescHtml(ss) || P(skBody(ss))) + (G.run && G.run.p && skillDamageHint(G.run.p, ss) ? P(skillDamageHint(G.run.p, ss)) : '') + cfKwHtml(ss) + (why ? `<p class="no">${esc(why)}</p>` : ''));
@@ -74,7 +76,7 @@ function infoHtml(key) {
       if (dt) { const moves = previewAfter(b, 1).some(x => x.e === dt); body += moves ? `<p>흘릴 적: <b>${esc(dt.n)}</b> (${esc(intentText(b, dt).t)})</p>` : `<p class="no">${esc(dt.n)}은(는) 내 다음 차례 전에 움직이지 않아 흘리기가 헛됩니다.</p>`; }
     }
     const tg = G.sel ? b.en.find(e => e.id === G.sel && e.alive) : null;
-    if (!a.ok) body += `<p class="no">지금은 쓸 수 없음: ${a.why || (a.id === 'heavy' || a.id === 'guard' || a.id === 'dodge' ? '스태미나 부족' : a.skill ? '마나 부족' : '플라스크 없음')}</p>`;
+    if (!a.ok) body += `<p class="no">지금은 쓸 수 없음: ${a.why || (a.id === 'heavy' || a.id === 'guard' || a.id === 'dodge' ? (ysOne(b.p) ? '유산 부족' : '스태미나 부족') : a.skill ? '마나 부족' : '플라스크 없음')}</p>`;
     else if (tg && !a.self && !a.aoe && !canTarget(b, tg, a)) body += `<p class="no">선택한 대상(${esc(tg.n)})에 닿지 않습니다. 전열이 막고 있습니다.</p>`;
     if (tg && isMeleeAct(b.p, a.id) && guardOf(b, tg) && !(a.id === 'heavy' && b.p.eq.weapon === 'hook' && tg.row === 'back')) body += `<p class="no">이 근접 공격은 ${esc(guardOf(b, tg).n)}이(가) 대신 맞습니다(피해 · 붕괴 · 해로운 상태 모두). 방패병을 무너뜨리거나 원거리 · 광역 공격을 쓰면 뚫립니다.</p>`;
     return H(a.n, body);

@@ -554,7 +554,7 @@ function w3Event(run, R, o, drops) {
   const p = run.p, nx = run.next = run.next || {}, dg = run.dg;
   switch (R.event + ':' + o) {
     case 'heightpost:touch': p.hp = Math.min(p.hpMax, p.hp + p.hpMax * 0.15); if (Math.random() < 0.3) { nx.pre = Object.assign({}, nx.pre, { bleed: ((nx.pre || {}).bleed || 0) + 3 }); toast('맨 위 칸의 칼자국에 손이 베였다. 다음 전투에 출혈 3'); } break;
-    case 'lastpack:search': { const ids = Object.keys(CONS).filter(k => (CONS[k].ch || 1) <= 3 && CONS[k].use !== 'none' && !(CONS[k].only && CONS[k].only !== 3)); consGrant(run, pickR(ids), 'n', 1); dg.mobFirst = 1; break; }
+    case 'lastpack:search': { const ids = Object.keys(CONS).filter(k => !consGone(k) && (CONS[k].ch || 1) <= 3 && CONS[k].use !== 'none' && !(CONS[k].only && CONS[k].only !== 3)); consGrant(run, pickR(ids), 'n', 1); dg.mobFirst = 1; break; }
     case 'petitions:read': run.buffs.petition = 4; dg.petition = 2; break;
     case 'shiftlog:read': nx.pre = Object.assign({}, nx.pre, { weak: ((nx.pre || {}).weak || 0) + 2 }); break;
     case 'smugladder:cut': dg.noSmug = 1; break;
