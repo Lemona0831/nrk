@@ -24,7 +24,7 @@ function vfxRm() { return !!((typeof G !== 'undefined' && G.data && G.data.rm) |
 /* 진행 속도에 비례한 길이 배율: 빠를수록 짧게(전투 진행을 늦추지 않는다) */
 function vfxPaceT() { const v = typeof PACE !== 'undefined' && G && !G.skip ? PACE[G.pace || 'normal'] : 0; return v > 0 ? Math.max(0.75, Math.min(1.25, v / 1000)) : 0.75; }
 /* 효과음(10월 11일): 그림 효과를 끈 판에서도 효과음이 켜져 있으면 사건을 읽는다. 시험 전투(견본 · 화면 편집)는 소리를 내지 않는다 */
-const vfxSndOn = () => !!(vfxDoc() && typeof sndCfg === 'function' && G.scr !== 'hudsample' && !G.hudEd && (() => { const c = sndCfg(); return c.on && c.bfx && c.sfx > 0; })());
+const vfxSndOn = () => !!(vfxDoc() && typeof sndCfg === 'function' && (() => { const c = sndCfg(); return c.on && c.bfx && c.sfx > 0; })());
 const vfxLive = b => !!(vfxDoc() && b && b === G.b && (vfxMode() !== 'off' || vfxSndOn()));
 const vfxSelEnemy = id => { const c = document.querySelectorAll('.en[data-e]'); for (const x of c) if (x.dataset.e === id) return x; return null; };
 const vfxSelMe = () => document.querySelector('.fstat[data-hud="hud-player"]') || document.querySelector('.me') || document.querySelector('.mbars');
@@ -274,7 +274,7 @@ function vfxFlush() {
     }
     VFX.base = { b, hp: p.hp, ward: p.ward || 0 };
   } else VFX.base = null;
-  if (!b || (mode0 === 'off' && !snd) || G.sheet || G.hudEd || document.hidden) { if (!b) vfxClear(); return; }
+  if (!b || (mode0 === 'off' && !snd) || G.sheet || document.hidden) { if (!b) vfxClear(); return; }
   if (snd && typeof sfxPreload === 'function') sfxPreload();
   const m = mode0 === 'off' ? 'normal' : mode0, lv = VFX_LV[m], low = m === 'low', vis = mode0 !== 'off';
   const list = q.concat(ev2.filter(x => !low || snd)).filter(x => Date.now() - x.t < 3000).sort((a, c) => a.seq - c.seq);
@@ -286,17 +286,17 @@ function vfxFlush() {
   play.slice(0, 12).forEach((x, i) => {
     const delay = Math.min(i * step, 600);
     const visK = vis && !(low && !VFX_LOW_KINDS.includes(x.k));
-    if (!visK) { setTimeout(() => { if (G.b === b && !G.sheet && !G.hudEd) vfxSound(x); }, delay); nplay++; return; }
+    if (!visK) { setTimeout(() => { if (G.b === b && !G.sheet) vfxSound(x); }, delay); nplay++; return; }
     const melee = x.k === 'hit' && x.st !== 'arrow' && x.st !== 'spell' && x.st !== 'ctr';
     const lungeFrom = x.k === 'hit' ? x.from : (x.k === 'phit' || x.k === 'pgd' || x.k === 'pwd' || x.k === 'ppr' || x.k === 'pev') ? x.from : null;
     const prep = !rm && !low && lungeFrom && (melee || x.k !== 'hit' || x.st === 'spell' || x.st === 'arrow');
     const imp = prep ? Math.round(80 * T) : 0;
     setTimeout(() => {
-      if (G.b !== b || G.sheet || G.hudEd) return;
+      if (G.b !== b || G.sheet) return;
       const X = { rm, low, S: lv.s, T, fo: lv.fo, shk: lv.shake, flashOk: false };
       if (prep && !lunged[lungeFrom]) { lunged[lungeFrom] = 1; vfxLunge(lungeFrom, x.who === 'p' && lungeFrom !== 'p' ? 'p' : x.who, X, melee || lungeFrom !== 'p' ? 'melee' : 'ranged'); }
       setTimeout(() => {
-        if (G.b !== b || G.sheet || G.hudEd) return;
+        if (G.b !== b || G.sheet) return;
         const now = Date.now(); VFX.flashAt = VFX.flashAt.filter(t => now - t < 1000);
         X.flashOk = VFX.flashAt.length < VFX_FLASH_PER_SEC; const L = document.getElementById('vfx');
         const dur = vfxPlay(x, X); vfxSound(x);
@@ -344,7 +344,7 @@ function cutLevel() { const m = vfxMode(); if (m === 'off' || G.skip || G.pace =
 function cutQueue(b, s) {
   if (!vfxDoc() || !b || b !== G.b || !s || !s.line) return; b.vfCut = b.vfCut || {}; if (b.vfCut[s.id]) return; b.vfCut[s.id] = 1;
   try { logp(b, 'sys', s.line + ' — ' + s.n); } catch (e) { }
-  if (cutLevel() === 'off' || G.scr === 'hudsample' || G.hudEd) return;
+  if (cutLevel() === 'off') return;
   CUT.q.push({ s, build: b.p.build, t: Date.now() });
 }
 /* 판(적 줄 + 내 카드)의 영역 */
@@ -797,7 +797,7 @@ function cutinSk(s, col, motif) {
 }
 /* render()가 끝날 때(vfxFlush 앞에서) 쌓인 컷인을 띄운다 */
 function cutFlush() {
-  if (!vfxDoc() || !CUT.q.length) return; const q = CUT.q; CUT.q = []; const x = q.filter(e => Date.now() - e.t < 3000).pop(); if (!x || !G.b || G.sheet || G.hudEd || document.hidden) return;
+  if (!vfxDoc() || !CUT.q.length) return; const q = CUT.q; CUT.q = []; const x = q.filter(e => Date.now() - e.t < 3000).pop(); if (!x || !G.b || G.sheet || document.hidden) return;
   const col = CUT_COL[x.s.b] || [201, 162, 75]; try { cutinSk(x.s, col, x.build); } catch (e) { cutStop(); }
 }
 /* 엔진 runSkill2 감싸기(화면이 있을 때만): 승부수를 쓴 뒤 큐에 쌓는다. 결과를 그대로 돌려준다 */

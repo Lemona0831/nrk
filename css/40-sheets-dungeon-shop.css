@@ -68,6 +68,10 @@
 .hdr.drop .mnav{position:absolute;top:100%;left:0;right:0;z-index:40;background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:10px;box-shadow:0 14px 30px rgba(0,0,0,.55);grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}
 .hdr.drop.mopen .mnav{display:grid}
 .hdr.drop .mi{background:var(--panel2);border-color:var(--line);text-align:left;min-height:44px}
+/* 메뉴 묶음(0.9.0): 묶음마다 작은 이름표 + 버튼들 */
+.mgrp{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.mgl{font-size:calc(13px*var(--fs,1));color:var(--muted,#aaa);padding:0 4px 0 2px;white-space:nowrap}
+.hdr.inl.mopen .mnav{gap:4px 14px}.hdr.inl .mgrp+.mgrp{border-left:1px solid var(--line);padding-left:10px}
+.hdr.drop .mnav{grid-template-columns:1fr}.hdr.drop .mgrp{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}.hdr.drop .mgl{grid-column:1/-1;padding:2px 2px 0}
 .fit .hdr{position:relative}
 /* 타이틀 */
 .title-scr{min-height:calc(100dvh - 190px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 0 18px}

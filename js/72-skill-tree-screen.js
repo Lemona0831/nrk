@@ -261,9 +261,6 @@ function sheetParts(S) {
     body = `<p class="mini">던전이 끝나면 사라지는 작은 힘입니다. 정산을 확정한 뒤와 2챕터부터의 야영지에서 하나씩 얻습니다. 대가는 없습니다.</p><div class="awklist">${own.length ? own.map(id => awkCard(id)).join('') : '<p class="mini">아직 얻은 각인이 없습니다.</p>'}</div>${S.data && S.data.from === 'equip' ? '<button class="wide" data-a="equip">장비로 돌아가기</button>' : ''}`;
   } else if (S.kind === 'tabstale') { // 10월 24일 S-4 두 탭(js/64 tabWatch)
     title = '다른 탭에서 저장했습니다'; body = `<p>이 브라우저의 다른 탭이나 창에서 진행을 저장했습니다. 이 탭의 화면은 그보다 앞의 상태라, 여기서 고르면 그 진행을 덮어씁니다.</p><p class="mini">이 탭은 더 저장하지 않습니다. 다시 불러오면 마지막으로 저장한 곳에서 이어 갑니다.</p><button class="gold wide" data-a="tabreload" data-focus>다시 불러오기</button>`;
-  } else if (S.kind === 'fateres') {
-    const r = S.data; title = r.ok ? '저울이 기웁니다' : '저울이 기울지 않았습니다';
-    body = `<p class="mini">올린 장비</p><div class="idet"><b class="gr-${r.from.g}">${inmIt(r.from)}</b></div>${r.ok ? `<p>한 단계 위 장비로 바뀌었습니다. 가방에 넣었습니다.</p>${itemDetail(r.to)}` : '<p>올린 장비는 사라졌습니다.</p>'}<button class="gold wide" data-a="close" data-focus>확인</button>`;
   } else if (S.kind === 'offer') {
     title = '바칠 장비를 고르세요';
     body = `<p class="mini">고른 장비는 사라지고, 한 등급 위의 장비 하나를 받습니다(희귀는 다시 희귀, 영웅 · 전설은 영웅).</p><div class="baglist">${run.bag.map(u => { const x = run.inv[u]; return `<div class="bagline"><div><span class="gr-${x.g}">${inmIt(x)}</span><br><small class="mini">${(GRADE[x.g] || GRADE.n).n} · ${baseText(x)}</small></div><button class="sm" data-a="offerpick" data-k="${u}"${x.locked ? ' disabled' : ''}>${x.locked ? '잠김' : '바친다'}</button></div>`; }).join('')}</div>`;

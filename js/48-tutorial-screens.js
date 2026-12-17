@@ -82,7 +82,7 @@ const FIRST_TIP = {
 };
 const FIRST_BAD = ['poison', 'bleed', 'ignite', 'weak', 'vuln', 'chill'];
 function firstTips(b) {
-  if (typeof G === 'undefined' || !G.data || !G.data.seenCoach || !b || b !== G.b || b.over || G.hudEd || G.scr !== 'run') return 0; // 첫 전투 안내가 떠 있는 동안은 기다린다
+  if (typeof G === 'undefined' || !G.data || !G.data.seenCoach || !b || b !== G.b || b.over || G.scr !== 'run') return 0; // 첫 전투 안내가 떠 있는 동안은 기다린다
   const seen = G.data.seenTip = G.data.seenTip || {}; let k = null;
   if (!seen.row && b.en.some(e => e.alive && e.row === 'back') && b.en.some(e => e.alive && e.row === 'front')) k = 'row';
   else if (!seen.bad && b.p && FIRST_BAD.some(s => st(b.p, s) > 0)) k = 'bad';

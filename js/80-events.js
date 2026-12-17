@@ -6,7 +6,6 @@ function onClick(ev) {
   if (ev.isTrusted && ONE_SHOT.includes(a)) { const key = JSON.stringify(Object.assign({}, el.dataset)), now = Date.now(); if (CLICK_LAST.k === key && now - CLICK_LAST.t < 400) return; CLICK_LAST.k = key; CLICK_LAST.t = now; } /* 10월 24일: 사람이 누른 클릭(isTrusted)에서 한 번만 일해야 하는 단추를 0.4초 안에 또 누르면 무시한다(테스터 · 시험의 연속 호출은 그대로)(S-5의 단추별 상태 확인은 공개 직후 '반응 없음' 신고로 지웠다) */
   if (G.tabStale) { if (a === 'tabreload') location.reload(); else if (!G.sheet || G.sheet.kind !== 'tabstale') openSheet('tabstale', {}); return; } // 10월 24일 S-4: 다른 탭이 저장한 뒤의 이 탭은 다시 불러오기만 받는다(js/64 tabWatch)
   if (G.cloud && G.cloud.loading && !['menu', 'help', 'changes', 'settings', 'sndtoggle', 'close', 'closebg'].includes(a)) { toast('계정 세이브를 불러오는 중입니다. 잠시 기다려 주세요.'); return; }
-  if (G.hudEd) { hudEdClick(a, el); return; } /* 화면에서 편집하는 동안은 편집 단추만 일한다(전투는 멈춤) */
   if (G.menuOpen && !ev.target.closest('.hdr')) { G.menuOpen = false; render(); if (a === 'closebg') return; } // 펼친 메뉴 밖을 누르면 닫는다
   if (el.closest('.mnav')) G.menuOpen = false;
   playTick();
@@ -38,18 +37,14 @@ function onClick(ev) {
       consPendingTry(run); G.sheet=null;saveRunLocal();saveCur();nextDrop();break;
     }
     case 'home': case 'title': if (G.creating) { cancelCreate(); break; } if (G.run && !G.run.endedAt) { saveRunLocal(); if (G.run.phase && runLive()) saveCur(); clearTimeout(syncT); syncRun(G.run, 'left').then(render); if (G.run.result !== 'lose') pushRank(G.run); } G.scr = 'title'; G.back = null; G.b = null; G.sheet = null; render(); break;
-    case 'menu': if ((G.scr === 'run' || G.scr === 'scen' || G.scr === 'tut' || G.scr === 'hudsample') && G.b || window.innerWidth < 720) G.menuOpen = !G.menuOpen; else { G.data.menuFold = !G.data.menuFold; saveLocal(); } render(); break;
-    case 'rank': case 'records': case 'admin': case 'goals': case 'mark': if (a === 'mark' && !markOpen()) { toast('3챕터 보스를 한 번 이기면 열립니다'); break; } if (!PAGES.includes(G.scr)) G.back = G.scr; G.scr = a; G.sheet = null; G.adminMsg = ''; if (a === 'rank') G.board = null; render(); window.scrollTo(0, 0); break;
+    case 'menu': if ((G.scr === 'run' || G.scr === 'scen' || G.scr === 'tut') && G.b || window.innerWidth < 720) G.menuOpen = !G.menuOpen; else { G.data.menuFold = !G.data.menuFold; saveLocal(); } render(); break;
+    case 'rank': case 'records': case 'admin': case 'goals': if (!PAGES.includes(G.scr)) G.back = G.scr; G.scr = a; G.sheet = null; G.adminMsg = ''; if (a === 'rank') G.board = null; render(); window.scrollTo(0, 0); break;
     case 'back': G.scr = G.back || 'title'; G.back = null; render(); break;
     case 'rkdeadinclude': G.rankIncludeDead = el.checked; render(); break;
     case 'rtab': G.rankTab = el.dataset.k; render(); break;
     case 'rmode': G.rankMode = el.dataset.k === 'hard' ? 'hard' : 'normal'; render(); break;
     case 'gmode': G.goalMode = el.dataset.k === 'hard' ? 'hard' : 'normal'; render(); break;
     case 'mtitle': { const k = el.dataset.k || ''; if (!k || titleEarned(k)) { G.data.title = k; saveLocal(); render(); } break; }
-    case 'mkch': { G.mk = G.mk || { ch: 3, mode: 'normal', ids: [] }; G.mk.ch = Math.max(1, Math.min(3, +el.dataset.k || 3)); render(); break; }
-    case 'mkmode': { G.mk = G.mk || { ch: 3, mode: 'normal', ids: [] }; if (el.dataset.k === 'hard' && !G.data.hardOpen) { toast('1챕터 보스를 한 번 이기면 열립니다'); break; } G.mk.mode = el.dataset.k === 'hard' ? 'hard' : 'normal'; render(); break; }
-    case 'mktog': { G.mk = G.mk || { ch: 3, mode: 'normal', ids: [] }; const k = el.dataset.k; if (!MARKS[k]) break; G.mk.ids = G.mk.ids.includes(k) ? G.mk.ids.filter(x => x !== k) : G.mk.ids.concat([k]); render(); break; }
-    case 'mkgo': { if (!markOpen() || !G.mk || !G.mk.ids.length) { toast('표식을 하나 이상 고르세요'); break; } const mk = { ch: G.mk.ch, ids: G.mk.ids.slice(), mode: G.mk.mode === 'hard' && G.data.hardOpen ? 'hard' : 'normal' }; if(!beginCreate())break; G.cre.mark = mk; G.cre.mode = mk.mode; render(); window.scrollTo(0, 0); break; }
     case 'newchar': if (!G.data.tutSeen) { G.scr = 'tutoffer'; render(); window.scrollTo(0, 0); } else newcharGo(); break; // 0.6a.2: 처음 시작할 때 수련장을 권한다(한 번)
     case 'tutgo': G.data.tutSeen = 1; saveLocal(); startTut(0); break;
     case 'tutskip': G.data.tutSeen = 1; saveLocal(); newcharGo(); break;
@@ -137,7 +132,6 @@ function onClick(ev) {
       if(yes)toast('바친 것: '+paid.join(', ')+'\n받은 것: '+received.join(', '));
       queueDrops(drops);break; }
     case 'gamble': { const run = G.run; if (!run || run.phase !== 'shop') break; const r = gambleDraw(run, el.dataset.k); if (r.why) { toast(r.why); break; } sfx('coin'); toast(`${(GRADE[r.it.g] || GRADE.n).n} ${itName(r.it)}이(가) 나왔습니다. 가방에 넣었습니다`); saveRunLocal(); saveCur(); render(); break; }
-    case 'fate': { const run = G.run, R = run && run.cur; if (!R || R.type !== 'fate') break; const r = fateRun(run, el.dataset.k); if (!r) { toast('올릴 수 없는 장비입니다'); break; } advanceFloor(); openSheet('fateres', r); break; }
     case 'fateskip': { const run = G.run, R = run && run.cur; if (!R || R.type !== 'fate') break; run.rooms.push({ room: run.room, type: 'fate', took: null }); advanceFloor(); render(); break; }
     case 'kspick': { const run = G.run; if (!run) break; const why = ksTake(run, el.dataset.k); if (why) { toast(why); break; } const kn = '큰 각인: ' + ptBuild(run.build).nodes[el.dataset.k].n; if (run.alloc) { toast(kn); allocAfterKs(run); break; } G.sheet = null; toast(kn); saveRunLocal(); saveCur(); if (!ksOpen()) render(); break; } // 10월 16일 0.8.0 2단계
     case 'awkview': if (!runLive()) break; hidePop(); openSheet('awkview', { from: el.dataset.from || '' }); break;
@@ -194,11 +188,6 @@ function onClick(ev) {
     case 'fdet': G.data.fdet = !G.data.fdet; saveLocal(); render(); break;
     case 'tools': G.toolsOpen = !G.toolsOpen; render(); { const x = document.querySelector('[data-a="tools"]'); if (x) x.focus(); } break;
     case 'hudpre': hudPreset(el.dataset.k); render(); { const x = document.querySelector('[data-a="hudpre"][data-k="' + el.dataset.k + '"]'); if (x) x.focus(); } break;
-    case 'hudtog': { const k = el.dataset.k; hudSet(k, !hudCfg()[k]); render(); const x = document.querySelector('[data-a="hudtog"][data-k="' + k + '"]'); if (x) x.focus(); break; }
-    case 'hudmv': case 'hudmod': case 'huddev': case 'hudreset': case 'hudsheetpos': hudEditClick(a, el); break;
-    case 'hudgrip': case 'hudsz': case 'hudzone': break;
-    case 'hedstart': hudEdBegin(); break;
-    case 'hudmode': hudModeLive(el.dataset.k); render(); { const x = document.querySelector('[data-a="hudmode"][data-k="' + el.dataset.k + '"]'); if (x) x.focus(); } break;
     case 'stsmore': G.stsMore = !G.stsMore; render(); { const x = document.querySelector('[data-a="stsmore"]'); if (x) x.focus(); } break;
     case 'numkeys': G.data.numKeys = G.data.numKeys === false; saveLocal(); toast(G.data.numKeys ? '숫자 키로 행동합니다' : '숫자 키 행동을 껐습니다'); render(); break;
     case 'infotoggle': G.infoOn = !G.infoOn; G.data.infoOn = G.infoOn; saveLocal(); hidePop(); toast(G.infoOn ? '설명 창을 켰습니다' : '설명 창을 껐습니다'); if (G.sheet && G.sheet.kind === 'settings') render(); break;
@@ -335,7 +324,6 @@ function onClick(ev) {
 function onKey(ev) {
   if(ev.key==='Enter' && ev.target && ev.target.id==='consquery'){ev.preventDefault();const btn=document.querySelector('[data-a=conssearch]');if(btn)btn.click();return;}
   if (G.tabStale) { if (ev.key === 'Tab' && G.sheet) sheetTrap(ev); return; } // 10월 24일 S-4: 낡은 탭은 숫자 키 행동도 받지 않는다
-  if (G.hudEd && hudEdKey(ev)) return;
   if (ev.key === 'Tab' && G.sheet) sheetTrap(ev);
   const typing = ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName);
   if (ev.key === 'Enter' && ev.target && ['cname', 'adminpass', 'pname', 'runquery', 'admq'].includes(ev.target.id)) { ev.preventDefault(); const b = document.querySelector({ cname: '[data-a=cnok]', adminpass: '[data-a=admingo]', pname: '[data-a=namesave]', runquery: '[data-a=runfilter]', admq: '[data-a=admfind]' }[ev.target.id]); if (b) b.click(); return; }

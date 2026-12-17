@@ -45,7 +45,7 @@ with sync_playwright() as p:
     assert not pg.evaluate('G.data.runs.some(r=>r.id==="guest-record")')
     assert pg.evaluate('G.data.runs.some(r=>r.id==="account-record")')
     pg.evaluate("()=>{G.b=roomBattle(mkPlayer('hunter',{}),ROOMS[0],null,7);G.scr='run';G.b.waiting=true;G.b.stepMode=true;render();openSheet('settings',{})}")
-    pg.click('[data-a=settab][data-k=access]')
+    pg.click('[data-a=settab][data-k=battle]')
     before=pg.evaluate('JSON.stringify(G.b)')
     for key in ['focus','scroll','noHover']:
         pg.click(f'[data-a=optsw][data-k={key}]')

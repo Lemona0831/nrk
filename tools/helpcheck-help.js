@@ -59,8 +59,6 @@ module.exports = function (api) {
 
   /* ===== 가혹 모드 · 목표 · 표식 ===== */
   add('help', '적과 보스가 30% 더 아프게', 'MODES.hard.dmg=' + E('MODES.hard.dmg'), E => pct(E('MODES.hard.dmg')) === 130);
-  add('help', '표식마다 점수가 1점에서 3점', 'MARKS.*.pt 최소 ' + Math.min(...E('Object.values(MARKS).map(m=>m.pt)')) + ' 최대 ' + Math.max(...E('Object.values(MARKS).map(m=>m.pt)')), E => Math.min(...E('Object.values(MARKS).map(m=>m.pt)')) === 1 && Math.max(...E('Object.values(MARKS).map(m=>m.pt)')) === 3);
-  add('help', '2챕터는 레벨 6, 3챕터는 레벨 11에서 시작합니다', 'MARK_START=' + E('JSON.stringify(MARK_START)') + ', 소스: markSetup이 그 레벨로 두고 ptFix(레벨만큼 포인트) · 앞 챕터 큰 각인(ksGrant b1 · b2) · markKit', E => E('MARK_START[2].lv') === 6 && E('MARK_START[3].lv') === 11 && src('markSetup').includes("for (let c = 1; c < ch; c++) ksGrant(run, 'b' + c)") && src('markSetup').includes('markKit(run, ch)'));
   add('help', '절반 이상이 한 갈래면', 'goalBranch: 액티브 트리 연 노드(run.atree.own)가 가장 많은 갈래이고 절반 이상', E => /\/\s*2|0\.5|>=\s*base|\* 2/.test(E('goalBranch.toString()')) && E('goalBranch.toString()').includes('run.atree ? run.atree.own'));
 
   /* ===== 쿨타임 · 스태미나 · 플라스크 · 행동 ===== */

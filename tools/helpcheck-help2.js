@@ -4,21 +4,8 @@ module.exports = function (api) {
   const pct = v => Math.round(v * 100);
   const PS = require('./pagesrc.js'); const SRC = PS.pageScript(require('path').join(api.ROOT));
   const has = s => SRC.includes(s);
-  const FREECSS = require('fs').readFileSync(require('path').join(api.ROOT, 'css', '76-hud-free.css'), 'utf8');
   const src = fn => E(fn + '.toString()');
 
-  add('help', '"배열"에서는 배열 칸 1부터 4까지를 불러오고', '상수: HUD_SLOT_N=' + E('HUD_SLOT_N') + '(저장 칸 수), 소스: 리모콘 상태가 slots를 HUD_SLOT_N칸만큼 만든다', E => E('HUD_SLOT_N') === 4 && has('slots: sl.map((s, i) =>'));
-  const OPS = require('fs').readFileSync(require('path').join(api.ROOT, 'remote', 'ui.js'), 'utf8');
-  add('help', '투명도(100 · 90 · 80 · 70%)', '소스: remote/ui.js const OPS = `[100, 90, 80, 70]`(투명도 단추가 차례로 돈다. 바탕 색만 섞이고 글자는 그대로)', E => OPS.includes('const OPS = [100, 90, 80, 70];'));
-  add('help', '칸 폭은 96px 아래로 줄지 않습니다', '상수: FREE_MINW=' + E('FREE_MINW') + ', 소스: hudFreeSetRects가 폭을 FREE_MINW 아래로 두지 않고 CSS도 min-width 96px', E => E('FREE_MINW') === 96 && has('Math.max(FREE_MINW, Math.min(W, r.w))') && FREECSS.includes('min-width:96px'));
-  add('help', '화면의 1배에서 3배 가운데 고르고', '상수: FREE_CHS=' + E('FREE_CHS.join()'), E => E('FREE_CHS.join()') === '1,1.5,2,2.5,3');
-  add('help', '누를 자리가 24px도 남지 않거나', '상수: FREE_OK=' + E('FREE_OK') + ', 소스: hudFreeGuard가 hudFreeHasSquare(R, obs, FREE_OK)로 가림을 보고 놓은 직후 어긴 칸이 있으면 hudEdRevert', E => E('FREE_OK') === 24 && has('hudFreeHasSquare(R, obs, FREE_OK)') && has('hudEdRevert(); const b = bad[0]'));
-  add('help', '붙이기(꺼짐 · 1 · 4 · 8 · 16px)', '상수: FREE_SNAPS=' + E('FREE_SNAPS.join()') + '(0은 꺼짐)', E => E('FREE_SNAPS.join()') === '0,1,4,8,16');
-  add('help', 'Ctrl 키를 누르고 있으면 붙이기와 정렬선이 잠시 꺼져', '소스: hfDragMove의 noSnap = ev.ctrlKey || ev.metaKey', E => (PS.pageScript(require('path').join(api.ROOT)).match(/const noSnap = ev\.ctrlKey \|\| ev\.metaKey/g) || []).length >= 1);
-  add('help', '손가락 하나 크기(44px)는 화면 안에 남습니다', '상수: FREE_GRAB=' + E('FREE_GRAB'), E => E('FREE_GRAB') === 44);
-  add('help', '"게임 안으로" 단추를 누르거나 창을 닫으면 패널이 돌아옵니다', '소스: remote/ui.js 단추 "게임 안으로", js/57 hudRemoteCmd의 undock', E => (PS.pageScript(require('path').join(api.ROOT)).match(/k === 'undock'/g) || []).length >= 1 && require('fs').readFileSync(require('path').join(api.ROOT, 'remote/ui.js'), 'utf8').includes('>게임 안으로<'));
-  add('help', '1px씩, Shift와 함께 누르면 10px씩', '소스: hudEdKey가 const st = ev.shiftKey ? 10 : 1로 화살표 · 대괄호 · 세미콜론 키를 처리', E => (PS.pageScript(require('path').join(api.ROOT)).match(/const st = ev\.shiftKey \? 10 : 1/g) || []).length >= 2);
-  add('help', '옛 12열 격자 값', '상수: FREE_OLD_COLS=' + E('FREE_OLD_COLS') + ', 소스: hfFromOld가 12열 값을 퍼센트로 바꾼다', E => E('FREE_OLD_COLS') === 12 && has('x / FREE_OLD_COLS * 100'));
 
   /* ===== 직업 규칙 (뒤) ===== */
   add('help', '겹마다 피해 +5%', '상수: HUNT.focusPer 5% · focusBig 10% · focusMax 3, 소스: 3겹이면 몸 낮추기 · 버티기를 꿰뚫음', E => pct(E('HUNT.focusPer')) === 5 && pct(E('HUNT.focusBig')) === 10 && E('HUNT.focusMax') === 3 && has('b.p.focus.n >= HUNT.focusMax') && has('e.braced && !o.dot && !fullF'));
@@ -49,7 +36,6 @@ module.exports = function (api) {
   /* ===== 화면과 조작 ===== */
   add('help', '숫자 키 1부터 9까지는', "소스: onKey가 /^[1-9]$/ 키를 행동 버튼 data-k에 잇는다", E => has("/^[1-9]$/.test(ev.key)") && has('.ab[data-k="'));
   add('help', '" 같은 숫자가 보입니다', '실행: 강공격 스태미나 HEAVY_COST, 70 − ' + E('HEAVY_COST') + ' = ' + (70 - E('HEAVY_COST')), E => E('heavyCost(__mk("warden").p)') === E('HEAVY_COST'));
-  add('help', '크기(50 · 75 · 100 · 150 · 200%)', '상수: HUD_SIZES=' + E('HUD_SIZES.join()'), E => E('HUD_SIZES.join()') === '50,75,100,150,200');
   add('help', '글자 크기(90%부터 130%까지)', '상수: FS_OPTS=' + E('FS_OPTS.join()'), E => E('Math.min(...FS_OPTS)') === 0.9 && E('Math.max(...FS_OPTS)') === 1.3);
   add('help', '한 차례에 1개, 한 전투에 5개(가혹 3개)까지', '상수: CONS_TURN=' + E('CONS_TURN') + ' · CONS_FIGHT=' + E('JSON.stringify(CONS_FIGHT)'), E => E('CONS_TURN') === 1 && E('CONS_FIGHT.normal') === 5 && E('CONS_FIGHT.hard') === 3);
   add('help', '각각 챕터마다 3번(가혹 2번), 연기 폭탄은 2번(가혹 1번)', '상수: CONS_CH=' + E('JSON.stringify(CONS_CH)'), E => E('CONS_CH.unmod.normal') === 3 && E('CONS_CH.lootx.hard') === 2 && E('CONS_CH.escape.normal') === 2 && E('CONS_CH.escape.hard') === 1);
@@ -95,7 +81,6 @@ module.exports = function (api) {
 
   /* ===== 장비 · 레벨 · 골드 · 도박 · 방 ===== */
   add('help', '값은 그 챕터 고급 장비의 1.3배', '상수: GAMBLE.mul=' + E('GAMBLE.mul') + ', 실행: gamblePrice(2) = round(고급 가격 × 1.3)', E => E('GAMBLE.mul') === 1.3 && E('gamblePrice(2)') === Math.round(E('priceOf("m",2)') * 1.3));
-  add('help', '평범은 70%, 고급은 45%, 희귀는 20%', '상수: FATE.up', E => pct(E('FATE.up.n')) === 70 && pct(E('FATE.up.m')) === 45 && pct(E('FATE.up.r')) === 20);
   add('help', '보스전을 오래 끌면(보통', '상수: ENRAGE.boss=' + E('ENRAGE.boss') + ' (b.t는 라운드마다 1, 45라운드)', E => E('ENRAGE.boss') === 45);
   /* S-5(10월 24일 만든 사람) 광폭의 끝: 실행 — 광폭 뒤 after라운드째 라운드 끝에 보호막 · 방어 · 피하기 · 숨기가 있어도 최대 생명력 × base, 다음 라운드 × (base + step). 수련장(tut) · 연습 장면(scen)은 없음 */
   E(`var __enrEnd = function (o) { const b = __mk('assassin'); Object.assign(b.ctx, o || {}); for (const e of b.en) { e.hp = e.hpMax = 1e7; e.dmg = 0; } const p = b.p; p.hp = p.hpMax; const out = []; b.enrage = true; b.enrageLv = 2; b.tick = ENRAGE.room + ENRAGE_END.after;

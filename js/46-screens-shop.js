@@ -52,7 +52,6 @@ function genShop(run) { { const s = pouchSell(run); if (s.n) toast('전리품 �
    운명의 저울: 2챕터부터 드문 방. 가방의 장비를 올려 같은 칸의 한 단계 위 장비로 바꾼다. 실패하면 잃는다.
    큰 각인(10월 16일 0.8.0 2단계): 1 · 2챕터 정산을 확정한 뒤와 3챕터 야영지에 들어설 때 셋 가운데 하나(js/23-tree-engine.js). 챕터 선물은 옛 각인 꼴(IFX_AWK)로 남는다 */
 const GAMBLE = { from: 2, mul: 1.3, grades: { n: 30, m: 42, r: 22, h: 5.5, l: 0.5 }, fit: 0.7, pity: 10, slots: ['weapon', 'armor', 'gloves', 'ring', 'amulet', 'flask'], slotN: { weapon: '무기', armor: '갑옷', gloves: '장갑', ring: '반지', amulet: '목걸이', flask: '플라스크' } };
-const FATE = { from: 2, p: 0.045, max: 2, up: { n: 0.70, m: 0.45, r: 0.20 }, next: { n: 'm', m: 'r', r: 'h' } };
 const gamblePrice = ch => Math.round(priceOf('m', ch) * GAMBLE.mul);
 const gambleOn = run => !!(run && run.shop && (run.shop.ch || 1) >= GAMBLE.from);
 function gambleRoll(run) {
@@ -98,16 +97,6 @@ function gambleDraw(run, slot) {
   S.log.push({ a: 'gamble', slot, tpl: it.tpl, g: it.g, b: it.b, price, fit, forced: S.gamble.forced, t: Date.now() });
   return { it, price };
 }
-function fateCan(run, it) { const why=itemRemoveWhy(run,it.uid);if(why)return why; const ng = FATE.next[it.g]; if (!ng) return '더 올릴 수 없는 등급입니다'; return slotKeys(run, tplKind(it.tpl), ng, poolOf(run.ch || 1)).length ? '' : '이 칸에는 올라갈 장비가 없습니다'; }
-/* 저울에 올린다: 성공하면 같은 칸의 한 단계 위 장비로 바꾸고, 실패하면 올린 장비를 잃는다. { ok, from, to } */
-function fateRun(run, uid) {
-  const it = run.inv[uid]; if (!it || run.bag.indexOf(uid) < 0 || fateCan(run, it)) return null;
-  const ok = Math.random() < FATE.up[it.g]; const from = { tpl: it.tpl, g: it.g, b: it.b, ch: it.ch }; const ng = FATE.next[it.g]; let to = null;
-  discardUid(run, uid);
-  if (ok) { const got = rollSlotItem(run, tplKind(from.tpl), ng, run.ch || 1, Math.random() < GAMBLE.fit, true); if (got) { const ni = mkItem(got.k); addItem(run, ni); to = { uid: ni.uid, tpl: ni.tpl, g: ni.g, b: ni.b, ch: ni.ch }; } }
-  run.rooms.push({ room: run.room, type: 'fate', took: from.tpl + ':' + from.g, ok: to ? 1 : 0, to: to ? to.tpl + ':' + to.g : null });
-  return { ok: !!to, from, to };
-}
 /* 10월 16일 0.8.0 2단계: 옛 각인 제시(정산 · 야영지)는 큰 각인 제시(js/23-tree-engine.js ksGrant · ksOfferMake · ksTake)로 바뀌었다. 옛 각인 카드는 기록 보기용으로 남긴다 */
 /* 큰 각인 고르기 창: 받을 것이 있고 다른 창 · 전투가 없을 때 연다 */
 function ksOpen() {
@@ -126,10 +115,6 @@ function vGamble(run) {
   h += GAMBLE.slots.map(sl => { const why = gold < price ? '골드가 ' + (price - gold) + ' 모자랍니다' : full ? '가방이 가득 찼습니다' : ''; return adisBtn(why, 'sm' + (why ? '' : ' gold'), 'gamble', sl, GAMBLE.slotN[sl] + ' 꾸러미 ' + price + ' 골드'); }).join('') + '</div>';
   if (S.gamble) { const r = S.gamble, it = r.it, inBag = !!run.inv[it.uid]; const w = inBag && it.g === 'l' ? equipWhy(run, it.uid, kindSlot(it.tpl)) : ''; h += `<div class="gres"><h5>방금 연 꾸러미</h5>${itemDetail(it)}<p class="mini">${r.price} 골드를 냈습니다. ${r.fit === 1 ? '이 직업에 맞는 장비입니다.' : r.fit === 2 ? '직업을 가리지 않는 공용 장비입니다.' : '이 직업에는 맞지 않는 장비입니다.'}${r.forced ? ' 열 번째 보장으로 희귀가 나왔습니다.' : ''}${inBag ? ' 가방에 넣었습니다.' : ' 이 장비는 이제 가방에 없습니다.'}</p>${w ? `<p class="warn mini">${esc(w)}</p>` : ''}</div>`; }
   return h + '</section>';
-}
-function vFateRoom(run, h) {
-  const rows = run.bag.map(u => run.inv[u]).filter(Boolean);
-  return h + `<h3>⚖️ 운명의 저울</h3><p class="lore">녹슨 저울 한쪽에 접시가 비어 있다. 무언가를 올려야 기운다.</p><p>가방의 장비 하나를 올리면 같은 칸의 한 단계 위 장비로 바뀝니다. 저울이 기울지 않으면 올린 장비를 잃습니다. 골드는 걸지 않습니다.</p><ul class="odds" aria-label="올릴 때의 확률">${['n', 'm', 'r'].map(g => `<li><span class="gtag gr-${g}">${GRADE[g].n}</span> → ${GRADE[FATE.next[g]].n} ${Math.round(FATE.up[g] * 100)}%</li>`).join('')}</ul><p class="mini">영웅 이상은 올리지 못합니다. 낀 장비는 먼저 벗어야 합니다.</p>${rows.length ? `<div class="baglist">${rows.map(x => { const why = fateCan(run, x); const pr = FATE.up[x.g]; return `<div class="bagline"><div><span class="gr-${x.g}">${inmIt(x)}</span><br><small class="mini">${(GRADE[x.g] || GRADE.n).n} · ${why ? esc(why) : '올리면 ' + GRADE[FATE.next[x.g]].n + ' ' + Math.round(pr * 100) + '%, 못 올리면 ' + Math.round((1 - pr) * 100) + '%로 잃습니다'}</small></div>${adisBtn(why, 'sm', 'fate', x.uid, '올린다', '올릴 수 없음')}</div>`; }).join('')}</div>` : '<p class="mini">가방에 올릴 장비가 없습니다.</p>'}<button data-a="fateskip" data-focus>지나친다</button></section>`;
 }
 const campHas = (run, x) => !!(run && run.camp && (run.camp.cons || []).includes(x)); // 야영지 진열의 소모품인가
 function consBuyWhy(run, x) {

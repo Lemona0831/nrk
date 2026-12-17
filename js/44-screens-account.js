@@ -26,7 +26,7 @@ function vTitle() {
   if (G.conn === 'ok' && G.acct && G.acct.anon) h += '<button data-a="login" data-k="google">구글로 로그인</button>';
   if (c) { const B = BUILDS[c.build]; h += `<div class="tcur"><span class="big" aria-hidden="true">${B.ico}</span><div><b>${esc(c.cname || B.n)}</b><small>${esc(B.n)} · ${c.mode === 'hard' ? '가혹' : '일반'} · Lv ${c.lv || 1} · ${esc(curDesc(c))}</small></div></div><button class="gold" data-a="resume" data-focus>이어하기</button><button data-a="restart">새 캐릭터</button>`; }
   else h += `<button class="gold" data-a="newchar" data-focus>시작</button>`;
-  h += `<p class="mini">세이브 ${saveCount()}/${SAVE_MAX} · ${G.acct && !G.acct.anon ? esc(G.saveSync || '계정 세이브 연결 중…') : '이 브라우저에 보관됩니다. 구글 로그인으로 계정에 저장하세요.'}</p>${G.acct && !G.acct.anon ? '<button class="sm" data-a="cloudrefresh">계정 세이브 새로 불러오기</button>' : ''}<div class="row tgoal"><button data-a="goals">📋 계정 목표</button>${markOpen() ? '<button data-a="mark">🎖️ 표식 도전</button>' : ''}</div>`;
+  h += `<p class="mini">세이브 ${saveCount()}/${SAVE_MAX} · ${G.acct && !G.acct.anon ? esc(G.saveSync || '계정 세이브 연결 중…') : '이 브라우저에 보관됩니다. 구글 로그인으로 계정에 저장하세요.'}</p>${G.acct && !G.acct.anon ? '<button class="sm" data-a="cloudrefresh">계정 세이브 새로 불러오기</button>' : ''}`;
   h += vLocalSaveError();
   if (G.resetNote && !c && !(d.runs || []).length) h += '<p class="mini" role="status">0.8.0부터 새로 시작합니다. 0.7.0 캐릭터와 세이브는 이어지지 않습니다(랭킹과 판 기록은 따로 남아 있습니다).</p>'; // M8 전체 초기화 안내 한 줄
   if (d.tutSeen || c) h += `<button class="tutbtn" data-a="tut">🎯 수련장${d.tutDone ? ' <small>수료</small>' : ''}</button>`;
@@ -76,7 +76,7 @@ function vCreate() {
    계정 목표: G.data.goals = { n: {…}, h: {…} } (일반 · 가혹). 키 '직업|갈래|챕터' → 처음 넘은 시각.
    갈래는 보스를 이긴 판의 트리에서 칸을 가장 많이 연 갈래이고, 그 갈래가 연 칸의 절반 이상이어야 센다(사냥꾼은 기동을 뺀 피해 갈래가 주).
    표식 도전: run.marks(표식 id) · run.markCh(시작 챕터) · run.markPts(점수). 표식 기록판 G.data.markBest['직업|챕터|n/h'] */
-const markOpen = () => !!(G.data && (G.data.markOpen || G.data.unlAll));
+const markOpen = () => false; /* 0.9.0 덜어내기 1단계: 표식 도전은 닫았다. 옛 기록(markBest)은 지우지 않고 남겨 둔다 */
 function goalsData() { const d = G.data; if (!d.goals) d.goals = { n: {}, h: {} }; if (!d.goals.n) d.goals.n = {}; if (!d.goals.h) d.goals.h = {}; return d.goals; }
 function markBestData() { const d = G.data; if (!d.markBest) d.markBest = {}; return d.markBest; }
 const goalKey = (build, br, ch) => build + '|' + br + '|' + ch;
