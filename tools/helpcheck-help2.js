@@ -110,7 +110,7 @@ module.exports = function (api) {
   add('help', '0이 되면 쓰러지고', '소스: hurtPlayer가 생명력이 0 이하이면 쓰러짐 처리', E => has('p.hp <= 0') || has('p.hp = Math.max(0, p.hp - d)'));
   add('help', '회복은 생명력 플라스크, 소모품, 샘(50%)', 'CAMP_REST.hp=' + E('CAMP_REST.hp') + ', 소스: 샘은 최대 생명력 × 0.5, 야영지 쉬기는 hpMax × CAMP_REST.hp, 정산은 p.hp = p.hpMax', E => has("const sp = 0.5 * (1 + fxVal(p, 'spring'") && pct(E('CAMP_REST.hp')) === 60 && has('p.hp = Math.min(p.hpMax, p.hp + p.hpMax * CAMP_REST.hp)') && has('p.hp = p.hpMax; p.mp = p.mpMax; p.st = p.stMax;'));
   /* ===== 도움말 정리(0.7.0): 묶음 · 일곱 장면 · 기본 표시 ===== */
-  add('help', '일곱 장면으로 연습합니다', '데이터: TUT.length=' + E('TUT.length'), E => E('TUT.length') === 7);
+  add('help', '다섯 장면으로 연습합니다', '데이터: TUT.length=' + E('TUT.length'), E => E('TUT.length') === 5);
   add('help', '처음에는 간단입니다', '상수: HUD_NAMES, HUD_DEFAULT=' + E('HUD_DEFAULT'), E => E('HUD_NAMES.join()') === 'simple,normal,full' && E('HUD_DEFAULT') === 'simple');
   add('help', '끔 · 약하게 · 보통 · 강하게를 고릅니다', '데이터: VFX_OPTS 네 단계', E => E('VFX_OPTS.map(o => o[1]).join()') === '끔,약하게,보통,강하게');
   add('help', '챕터는 1챕터 저주받은 수도원', '데이터: CHAPTERS 이름 셋', E => E('[1,2,3].map(c => CHAPTERS[c].n).join()') === '저주받은 수도원,어둠이 가라앉은 거리,성벽 아래');

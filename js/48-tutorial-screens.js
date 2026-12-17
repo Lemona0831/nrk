@@ -1,10 +1,8 @@
 'use strict';
 /* ===== 한 화면 전투 배치 (창 크기에 맞춤) ===== */
-const COACH = [
-  '적 카드를 누르면 그 적이 대상으로 고정되고, 행동 버튼에 적힌 대상도 바뀝니다.',
-  '행동 버튼에 마우스를 올리면(휴대폰은 길게 누르면) 그 행동이 무엇을 하는지, 내 다음 차례 전에 누가 움직이는지가 뜹니다.',
-  '적 카드 아래 예고의 글씨가 굵어지고 테두리가 두꺼워지면 위험한 행동입니다. 강타는 흘리기나 방어로 받거나, 붕괴 게이지를 채워 끊습니다. 방패병이 막는 적에게는 근접 공격이 닿지 않습니다.',
-  '생명력이 낮아지면 생명력 막대에 "위험"이 뜨고, 생명력 플라스크 버튼에 "← 생명력 낮음"이 붙습니다. 싸움의 흐름은 전장 위 최근 기록에 보이고, 피해 줄 아래에 그 숫자가 나온 까닭이 한 줄 붙습니다. 전체 기록은 넓은 화면은 오른쪽, 휴대폰은 전체 기록 버튼에서 봅니다.',
+const COACH = [ // 12월 17일 튜토리얼 개편: 네 문단 → 두 줄(나머지는 처음 만날 때 한 줄로)
+  '적 카드를 누르면 그 적을 노립니다.',
+  '버튼을 길게 누르면 설명이 뜹니다. PC는 마우스를 올립니다.',
 ];
 /* ===== 0.6a.2 수련장 (data/tutorial.js) ===== */
 function tutNew(b, id) { // 이 장면에서 처음 배우는 행동: 한 번 써 보기 전까지 빛난다
@@ -15,7 +13,7 @@ const TUT_ACTN = { basic: '기본 공격', heavy: '강공격', guard: '방어', 
 /* 전장 맨 위 한 줄: 목표와 "설명" (안내는 장면 앞 창이 맡고, 싸우는 동안에는 화면을 가리지 않는다. 10월 3일 만든 사람 요청) */
 function vTutGoal(b) {
   const T = G.tut, L = TUT[T.i], last = T.i === TUT.length - 1;
-  return `<div class="tutgoal${T.met ? ' met' : ''}" role="status"><span class="tgi" aria-hidden="true">${T.met ? '✓' : '🎯'}</span><span class="tgt"><small>수련장 ${T.i + 1}/${TUT.length}</small> ${T.met ? '해냈습니다' : esc(L.goal)}</span>${T.met && !b.over ? `<button class="sm gold" data-a="tutnext">${last ? '수련 마치기' : '다음 장면 →'}</button>` : ''}<button class="sm" data-a="tutinfo">설명</button></div>`;
+  return `<div class="tutgoal${T.met ? ' met' : ''}" role="status"><span class="tgi" aria-hidden="true">${T.met ? '✓' : '🎯'}</span><span class="tgt"><small>수련장 ${T.i + 1}/${TUT.length}</small> ${T.met ? '해냈습니다' : esc(L.goal)}${!T.met && L.tips && L.tips[0] ? `<span class="tgtip">${esc(L.tips[0])}</span>` : ''}</span>${T.met && !b.over ? `<button class="sm gold" data-a="tutnext">${last ? '수련 마치기' : '다음 장면 →'}</button>` : ''}<button class="sm" data-a="tutinfo">설명</button></div>`;
 }
 /* 전투가 끝났을 때 행동판 자리 */
 function vTutOver(b) {
@@ -31,13 +29,13 @@ function tutSheet(S) {
   let body = `<p class="tutg2"><span aria-hidden="true">🎯</span> <b>목표</b> ${esc(L.goal)}</p>`;
   if (nw.length) body += `<p class="mini">이번에 새로 쓰는 행동: <b>${nw.map(id => esc(TUT_ACTN[id] || id)).join(', ')}</b> (빛나는 버튼)</p>`;
   if (L.tips && L.tips.length) body += `<ul class="tutlist2">${L.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-  body += `<p class="mini">${L.safe ? '이 장면에서는 쓰러지지 않습니다(생명력 1에서 버팁니다).' : '이번에는 쓰러질 수 있습니다. 지면 이 장면만 다시 합니다.'} 싸우는 동안 목표는 전장 맨 위에 있고, "설명"으로 이 창을 다시 엽니다.</p>`;
+  body += `<p class="mini">${L.safe ? '이 장면에서는 쓰러지지 않습니다.' : '이번에는 쓰러질 수 있습니다.'}</p>`;
   body += `<button class="gold wide" data-a="close" data-focus>${S.data.again ? '계속' : '시작'}</button>`;
   return [`수련장 ${T.i + 1}/${TUT.length} · ${L.n}`, body];
 }
 function vTutOffer() {
   return `<section class="card tutoff"><h3>🕯️ 나락 입구의 수련장</h3><p class="lore">계단이 시작되는 자리에 먼저 내려간 이들이 남긴 수련장이 있다. 짚 인형과 녹슨 칼, 벽에 새긴 가르침.</p>
-  <p>직업도 스킬도 없는 견습생으로 전투의 기본을 일곱 장면에 나눠 익힙니다. 5분 남짓 걸리고, 쓰러져도 잃는 것이 없습니다.</p>
+  <p>전투의 기본을 다섯 장면으로 익힙니다. 쓰러져도 잃는 것이 없습니다.</p>
   <ol class="tutlist">${TUT.map(L => `<li><b>${esc(L.n)}</b> <span class="mini">${esc(L.goal)}</span></li>`).join('')}</ol>
   <p class="mini">보상은 없고, 끝내면 수료 표시가 남습니다. 메뉴의 🎯 수련장에서 언제든 다시 할 수 있습니다.</p>
   <div class="row"><button class="gold" data-a="tutgo" data-focus>수련장에 들르기</button><button data-a="tutskip">건너뛰고 캐릭터 만들기</button></div></section>`;
@@ -55,7 +53,7 @@ function vTutHub() {
   h += `<button data-a="title"${G.tutFin && hasCur ? ' class="gold" data-focus' : ''}>타이틀로</button></div></section>`;
   return h;
 }
-function startTut(i) { G.tut = { i, met: false }; G.tutFin = false; G.scr = 'tut'; G.menuOpen = false; G.b = tutBattle(TUT[i]); G.b.stepMode = true; fdetFresh(); G.sel = null; G.sheet = null; openSheet('tutintro', {}); }
+function startTut(i) { G.tut = { i, met: false }; G.tutFin = false; G.scr = 'tut'; G.menuOpen = false; G.b = tutBattle(TUT[i]); G.b.stepMode = true; fdetFresh(); G.sel = null; G.sheet = null; render(); } // 12월 17일: 장면 앞 설명 창을 띄우지 않는다. 목표와 한 줄 안내는 전장 맨 위에 있고, "설명"으로 연다
 /* 행동이 끝날 때마다 목표를 본다. 이루면 수료 기록에 그 장면을 남긴다 */
 function tutCheck(b) {
   const T = G.tut; if (!T || T.met || G.b !== b) return; const L = TUT[T.i];
@@ -69,9 +67,25 @@ function tutNext() {
   const d = G.data; if (!d.tutDone) d.tutDone = Date.now(); d.seenGuide = true; saveLocal(); // 수련을 마치면 처음 안내는 건너뛴다(도움말에 그대로 있다)
   G.b = null; G.tutFin = true; G.scr = 'tut'; render(); window.scrollTo(0, 0);
 }
-function newcharGo() { if (!G.data.seenGuide) { G.guideI = 0; G.afterGuide = 'create'; G.scr = 'guide'; render(); } else beginCreate(); }
+function newcharGo() { beginCreate(); } // 12월 17일 튜토리얼 개편: 처음 안내 11쪽을 만들기 앞에 띄우지 않는다(도움말에서 연다)
 function vCoach() {
   if (G.data.seenCoach || G.scr !== 'run') return '';
   const i = Math.min(G.coachI || 0, COACH.length - 1);
   return `<div class="coach" role="status"><span class="mini">처음 전투 안내 ${i + 1}/${COACH.length}</span><p>${esc(COACH[i])}</p><div class="row">${i > 0 ? `<button class="sm gold" data-a="coachnext">${i === COACH.length - 1 ? '알겠습니다' : '다음'}</button>` : '<span class="mini">적 카드를 누르면 다음으로 넘어갑니다</span>'}<button class="sm" data-a="coachoff">안내 끄기</button></div></div>`;
+}
+/* 12월 17일 튜토리얼 개편: 수련장 장면은 배우는 칸만 보인다(TUT[i].show, 없으면 모두). 본편에서는 늘 참 */
+function tutShow(k) { if (typeof G === 'undefined' || G.scr !== 'tut' || !G.tut || typeof TUT === 'undefined') return true; const L = TUT[G.tut.i]; return !L || !L.show || L.show.includes(k); }
+/* 처음 만났을 때 한 줄(계정마다 한 번): 수련장에서 뺀 앞줄 · 뒷줄과 해로운 상태를 본편에서 그 순간에 알린다. 강적 시계(fcTip)와 같은 틀 */
+const FIRST_TIP = {
+  row: '처음 만남 · 앞줄과 뒷줄. 근접 공격은 앞줄에만 닿습니다. 앞줄이 모두 쓰러지거나 무너지면 뒷줄에 닿습니다.',
+  bad: '처음 만남 · 해로운 상태. 숫자는 남은 세기입니다. 🧪 정화 플라스크를 미리 마시면 다음 해로운 상태를 막습니다.',
+};
+const FIRST_BAD = ['poison', 'bleed', 'ignite', 'weak', 'vuln', 'chill'];
+function firstTips(b) {
+  if (typeof G === 'undefined' || !G.data || !G.data.seenCoach || !b || b !== G.b || b.over || G.hudEd || G.scr !== 'run') return 0; // 첫 전투 안내가 떠 있는 동안은 기다린다
+  const seen = G.data.seenTip = G.data.seenTip || {}; let k = null;
+  if (!seen.row && b.en.some(e => e.alive && e.row === 'back') && b.en.some(e => e.alive && e.row === 'front')) k = 'row';
+  else if (!seen.bad && b.p && FIRST_BAD.some(s => st(b.p, s) > 0)) k = 'bad';
+  if (!k) return 0;
+  seen[k] = 1; logp(b, 'sys', FIRST_TIP[k]); if (typeof toast === 'function' && typeof document !== 'undefined') toast(FIRST_TIP[k]); if (typeof saveLocal === 'function') saveLocal(); return 1;
 }

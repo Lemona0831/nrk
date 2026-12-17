@@ -53,7 +53,7 @@ function vCreate() {
     return h + `<section class="card cstep"><h3>이름을 정하세요</h3><p class="lore">수도원 아래로 내려갈 사람의 이름. 쓰러지면 이 이름은 돌아오지 않는다.</p><label for="cname">캐릭터 이름 (12자까지)</label><div class="row nowrap"><input id="cname" type="text" maxlength="12" autocomplete="off" value="${esc(C.name || '')}" placeholder="이름을 적거나 주사위를 누르세요"><button data-a="cnroll" aria-label="이름 추천 받기" title="이름 추천">🎲</button></div><p class="mini">랭킹에는 이 이름과 함께 플레이어 이름${G.data.name ? ' "' + esc(G.data.name) + '"' : '(랭킹 화면에서 정함)'}이 보입니다.</p>${G.abandonOnCreate ? '<p class="warn">기존 캐릭터는 보관됩니다. 타이틀에서 골라 이어할 수 있습니다.</p>' : ''}<div class="row"><button class="gold" data-a="cnok">다음: 직업 고르기</button><button data-a="createcancel">그만두기</button></div></section>`;
   }
   const pk = C.pick && BUILDS[C.pick] ? C.pick : null;
-  h += `<section class="card cstep"><h3>직업을 고르세요${q('build', '직업과 빌드')}</h3><p class="mini"><b>${esc(C.name)}</b>의 직업입니다. 직업을 누르면 규칙과 스킬이 아래에 보입니다.</p><div class="clsgrid" role="group" aria-label="직업">`;
+  h += `<section class="card cstep"><h3>직업을 고르세요${qi('build', '직업과 빌드')}</h3><p class="mini"><b>${esc(C.name)}</b>의 직업입니다. 직업을 누르면 규칙과 스킬이 아래에 보입니다.</p><div class="clsgrid" role="group" aria-label="직업">`;
   const clsBtn = k => { const B = BUILDS[k]; return `<button class="clsc${pk === k ? ' on' : ''}" data-a="clspick" data-k="${k}" aria-pressed="${pk === k}" style="--c:${CLS_COLOR[k] || 'var(--gold)'}"><span class="big" aria-hidden="true">${B.ico}</span><b>${esc(B.n)}</b><small>생명력 ${B.hp + SLOT_BASE.armor.v[0]}${B.v2 ? ' · 유산 스킬' : ' · 마나 ' + B.mp}</small></button>`; };
   /* 10월 10일 결정 66: 3열 × 2행(공개 직업 여섯). 숨겨진 직업은 열린 뒤에만 열 아래(세 번째 행)에 생긴다. 잠긴 칸은 그리지 않는다 */
   const openKeys = CLASS_KEYS(), placed = {};

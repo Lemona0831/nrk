@@ -40,7 +40,7 @@ function statReadHtml(values) {
 function vPlayerPanel(p, b) {
   const B = BUILDS[p.build];
   const run0 = G.run; const lvTxt = run0 && run0.lv ? `<span class="lvtag" title="경험치 ${Math.round(run0.xp || 0)}/${LV_XP[run0.lv] || '최대'}">Lv ${run0.lv}</span>` : '';
-  let h = `<div class="me"><div class="mehead"><b>${B.ico} ${esc(B.n)}</b>${lvTxt}${q('build', '빌드')}<span class="flk" data-info="flask" tabindex="0"><span class="flw">플라스크 </span><span aria-hidden="true">❤️</span><span class="sr">생명력 </span>${p.flask.life} · ${isV2(p) ? '<span aria-hidden="true">🧪</span><span class="sr">정화 </span>' : '<span aria-hidden="true">💧</span><span class="sr">마나 </span>'}${p.flask.mana} · <span aria-hidden="true">⚡</span><span class="sr">스태미나 </span>${p.flask.stam || 0} <small><span class="sr">, 최대 </span>/${p.flaskMax}</small></span>${q('flask', '플라스크')}${q('st', '스태미나')}${run0 && run0.cons && !b ? `<button class="sm consbtn" data-a="consopen" aria-label="소모품 ${run0.cons.reduce((a, c) => a + c.n, 0)}개">🎒 ${run0.cons.reduce((a, c) => a + c.n, 0)}</button>` : ''}</div>`;
+  let h = `<div class="me"><div class="mehead"><b>${B.ico} ${esc(B.n)}</b>${lvTxt}${qi('build', '빌드')}<span class="flk" data-info="flask" tabindex="0"><span class="flw">플라스크 </span><span aria-hidden="true">❤️</span><span class="sr">생명력 </span>${p.flask.life} · ${isV2(p) ? '<span aria-hidden="true">🧪</span><span class="sr">정화 </span>' : '<span aria-hidden="true">💧</span><span class="sr">마나 </span>'}${p.flask.mana} · <span aria-hidden="true">⚡</span><span class="sr">스태미나 </span>${p.flask.stam || 0} <small><span class="sr">, 최대 </span>/${p.flaskMax}</small></span>${run0 && run0.cons && !b ? `<button class="sm consbtn" data-a="consopen" aria-label="소모품 ${run0.cons.reduce((a, c) => a + c.n, 0)}개">🎒 ${run0.cons.reduce((a, c) => a + c.n, 0)}</button>` : ''}</div>`;
   h += `<div class="mbars">${mbar('hp', p.hp, p.hpMax, '생명력')}${p.mpMax > 0 ? mbar('mp', p.mp, p.mpMax, '마나') : ''}${mbar('st', p.st, p.stMax, '스태미나')}</div>${buildRes(p)}`;
   if (run0 && run0.lv && !b) { const lo = LV_XP[run0.lv - 1] || 0, hi = LV_XP[run0.lv]; h += hi ? `<div class="xpbar" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="${hi - lo}" aria-valuenow="${Math.round(run0.xp - lo)}"><i style="width:${Math.max(0, Math.min(100, (run0.xp - lo) / (hi - lo) * 100))}%"></i><span>경험치 ${Math.round(run0.xp)}/${hi} · 다음 레벨까지 ${Math.max(0, Math.ceil(hi - run0.xp))}</span></div>` : '<p class="mini">가장 높은 레벨입니다.</p>'; }
   const extra = [];
@@ -128,9 +128,9 @@ function vRunMap() {
   h += `<p class="mini recovery-stock">생명력 플라스크 ${p.flask.life || 0}/${flaskCap(p,'life')}회${p.flask.life ? '' : ' · 남은 충전 없음'}</p>`;
   const R = run.cur;
   if (!R && run.cross) {
-    h += `<section class="card"><h3>갈래길${q('rooms', '방과 보스')}</h3><p class="mini">다음 갈래길까지 걸을 길을 고릅니다. 층마다 문은 전처럼 고릅니다.</p><div class="doors">${Object.keys(PATHS).filter(id => !(id === 'quiet' && markOn(run, 'noquiet'))).map(crossCard).join('')}</div>${markOn(run, 'noquiet') ? '<p class="mini">표식 때문에 샛길은 막혀 있습니다.</p>' : ''}</section>`;
+    h += `<section class="card"><h3>갈래길${qi('rooms', '방과 보스')}</h3><p class="mini">다음 갈래길까지 걸을 길을 고릅니다. 층마다 문은 전처럼 고릅니다.</p><div class="doors">${Object.keys(PATHS).filter(id => !(id === 'quiet' && markOn(run, 'noquiet'))).map(crossCard).join('')}</div>${markOn(run, 'noquiet') ? '<p class="mini">표식 때문에 샛길은 막혀 있습니다.</p>' : ''}</section>`;
   } else if (!R && run.doors) {
-    h += `<section class="card"><h3>갈림길${q('rooms', '방과 보스')}</h3><p class="mini">문 하나를 고릅니다. 경험치는 전투 방에서만 얻습니다. 고르기 전에 장비를 바꿔도 됩니다.</p><div class="doors">${run.doors.map(doorCard).join('')}</div></section>`;
+    h += `<section class="card"><h3>갈림길${qi('rooms', '방과 보스')}</h3><p class="mini">문 하나를 고릅니다. 경험치는 전투 방에서만 얻습니다. 고르기 전에 장비를 바꿔도 됩니다.</p><div class="doors">${run.doors.map(doorCard).join('')}</div></section>`;
   } else if (R) h += vRoom(run, R);
   if (run.ptree) h += `<section class="card"><h4>트리${run.ptree.pts + run.atree.pts ? ` <span class="newtag">패시브 ${run.ptree.pts} · 액티브 ${run.atree.pts}</span>` : ''}</h4><p class="mini">시작: ${TREE2[run.build].starters.map(id => esc(SK2[id].n)).join(', ')} · 장착 ${(run.skills || []).length}/${EQUIP_SLOTS2}: ${(run.skills || []).map(id => esc(SK2[id] ? SK2[id].n : id)).join(', ') || '없음'}. 방과 방 사이에 노드를 찍고 스킬을 바꿉니다.</p><button data-a="tree"${run.ptree.pts + run.atree.pts ? ' class="gold"' : ''}>트리 열기</button></section>`;
   const past = (run.rooms || []).filter(x => x.room);
@@ -157,10 +157,10 @@ function vRoom(run, R) {
     return h + `<h3>❔ ${esc(E0.n)}</h3><p class="lore">${esc(E0.lore)}</p><div class="evopts">${E0.opts.map(o => `<button class="evo" data-a="event" data-k="${o.id}"${dis(o) ? ' disabled' : ''}><b>${esc(o.n)}</b>${o.d ? `<small>${esc(o.d)}</small>` : ''}</button>`).join('')}</div></section>`;
   }
   // 전투 방
-  h += `<h3>${T.ico} ${esc(T.n)}${R.strong ? ' · ' + esc(R.strong) : R.squad && SQUADS.find(x => x.id === R.squad) ? ' · ' + esc(SQUADS.find(x => x.id === R.squad).n) : ''}${q('rooms', '방과 보스')}</h3>`;
+  h += `<h3>${T.ico} ${esc(T.n)}${R.strong ? ' · ' + esc(R.strong) : R.squad && SQUADS.find(x => x.id === R.squad) ? ' · ' + esc(SQUADS.find(x => x.id === R.squad).n) : ''}${qi('rooms', '방과 보스')}</h3>`;
   if (R.ambush) h += `<p class="warn">순찰대입니다. 정예가 둘이라 더 거셉니다. 쓰러뜨린 적은 전리품을 더 자주 떨굽니다. 이기면 패시브 포인트 +1 또는 소모품 하나를 고릅니다.</p>`; // 0.8.0 6단계 A-6
   if (R.mods && R.mods.length) h += R.mods.map(m => `<p class="mini"><b>${esc(ROOM_MODS[m].n)}</b>: ${esc(ROOM_MODS[m].d)}</p>`).join('');
-  h += `<p>이 방의 적 <span class="mini">Lv${R.lv || 1}</span></p><ul class="elist">${R.en.map((x, i) => `<li>${ROLES[x[0]].ico} ${esc(roomEnemyName(R, x, i))} <span class="mini">${ROLES[x[0]].n} · ${ROLES[x[0]].row === 'front' ? '전열' : '후열'}</span></li>`).join('')}${run.next && run.next.chase ? '<li>굶주린 수도사 <span class="mini">전열</span></li>' : ''}</ul>${q('roles', '적의 역할')}${roomXpHint(R, run.mode)}`;
+  h += `<p>이 방의 적 <span class="mini">Lv${R.lv || 1}</span></p><ul class="elist">${R.en.map((x, i) => `<li>${ROLES[x[0]].ico} ${esc(roomEnemyName(R, x, i))} <span class="mini">${ROLES[x[0]].n} · ${ROLES[x[0]].row === 'front' ? '전열' : '후열'}</span></li>`).join('')}${run.next && run.next.chase ? '<li>굶주린 수도사 <span class="mini">전열</span></li>' : ''}</ul>${qi('roles', '적의 역할')}${roomXpHint(R, run.mode)}`;
   const nx = run.next || {};
   if (nx.pre) h += `<p class="mini warn">${nx.pre.weak ? '약화·취약을 안고 ' : ''}${nx.pre.poison ? '중독 ' + nx.pre.poison + '을 안고 ' : ''}들어갑니다.</p>`;
   h += `<p class="mini">보상: ${R.hide ? esc(rewardHint(R)) : '골드 ' + R.gold + (R.mods && (R.mods.includes('bell') || R.mods.includes('drums')) ? ' ×1.5' : '') + ', ' + esc(T.hint)}. 들어가기 전에 장비를 바꿔도 됩니다.</p>${ch2EnterBtns(run, R)}</section>`;

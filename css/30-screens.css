@@ -231,3 +231,7 @@ table.st2 tr.adm-errrow>td{background:var(--panel);color:var(--bad);box-shadow:i
 /* 휴대폰에서 누르기 쉽게: 랭킹 체크박스, 기록 아래 관리자 링크 */
 .chk input{width:20px;height:20px}
 @media (max-width:719px),(pointer:coarse){.tfoot .linkbtn{display:inline-block;min-height:36px;padding:8px 6px;margin:-8px 0}}
+/* 12월 17일 튜토리얼 개편: 목표 아래 한 줄 안내, 글자 없는 ? 버튼 */
+.tutgoal .tgtip{display:block;margin-top:2px;color:var(--ink);font-size:calc(14px*var(--fs,1))}
+.qm.qi{padding:0;width:32px;min-width:32px;border-radius:50%;text-align:center}
+@media (pointer:coarse){.qm.qi{width:40px;min-width:40px}}
