@@ -84,12 +84,10 @@ module.exports = function (api) {
   A('붕괴 게이지 +10', "[덮어씀] actInfo가 AINFO.basic의 '붕괴 게이지 +10.'을 brkBasicTxt()로 바꾼다(BRK_RULE.basic0: 기본 공격은 붕괴 0, 실행 " + BRKX()[0] + '). +10은 규칙을 끈 기준선(BRK_BASIC0=0)과 비 v2 시전자 글에만', () => E('BRK_RULE.basic0') === true && BRKX()[0] === 0 && !E('actInfo(mkPlayer("warden", {}), "basic")').includes('+10') && BRK_OFF10());
   A('피해는 무기 피해의 90%', "[도달 불가] 옛 시전자(비 v2)의 basicBase ×0.9. 모든 직업이 v2", DEAD('Object.keys(BUILDS).every(k => BUILDS[k].v2)'));
   A('원거리, 무기 피해의 160%, 붕괴 게이지 +30', "[도달 불가] 비 v2 시전자: heavyBase ×1.6, 붕괴 30. 모든 직업이 v2", DEAD('Object.keys(BUILDS).every(k => BUILDS[k].v2)'));
-  A('스태미나 40.', '[도달 불가] AINFO.heavy는 비 v2 글. v2(모든 직업 · 견습생)는 AINFO2.heavy가 heavyCost로 쓴다: ' + E('actInfo(mkPlayer("novice", {}), "heavy")').slice(0, 8), () => DEAD('Object.keys(BUILDS).every(k => BUILDS[k].v2)')() && E('actInfo(mkPlayer("novice", {}), "heavy")').startsWith('스태미나 ' + E('heavyCost(mkPlayer("novice", {}))') + '.'));
+  A('스태미나 40.', '[도달 불가] AINFO.heavy는 비 v2 글. v2(모든 직업 · 견습생)는 AINFO2.heavy가 heavyCost로 쓴다: ' + E('actInfo(mkPlayer("novice", {}), "heavy")').slice(0, 8), () => DEAD('Object.keys(BUILDS).every(k => BUILDS[k].v2)')() && E('actInfo(mkPlayer("novice", {}), "heavy")').startsWith('유산 ' + E('heavyCost(mkPlayer("novice", {}))') + '.'));
   A('피해 180%', '[덮어씀] v2 직업은 AINFO2.heavy(150%)를 쓴다. 180%는 비 v2 heavyBase 1.8. 모든 직업이 v2', DEAD('Object.keys(BUILDS).every(k => BUILDS[k].v2)'));
   A('180% 피해', '[도달 불가] 같은 이유. 비 v2 heavyBase 1.8', DEAD('Object.keys(BUILDS).every(k => BUILDS[k].v2)'));
   A('붕괴 게이지 +35.', '[도달 불가] AINFO.heavy는 비 v2 글. v2는 AINFO2.heavy: (35 + 힘 10마다 5) × BRK_RULE.heavyMul, 실행 강공격 붕괴 ' + BRKX()[1], () => DEAD('Object.keys(BUILDS).every(k => BUILDS[k].v2)')() && Math.round(BRKX()[1]) === Math.round(35 * E('BRK_RULE.heavyMul')) && E('actInfo(mkPlayer("novice", {}), "heavy")').includes('붕괴 게이지 +' + Math.round(BRKX()[1]) + '.'));
-  A('스태미나 20.', 'guardCost 20', () => E('guardCost(mkPlayer("novice", {}))') === 20);
-  A('스태미나 30.', 'dodgeCost 기본 30 (novice)', () => E('dodgeCost(mkPlayer("novice", {}))') === 30);
   A('적 하나를 골라(적 카드 선택, 없으면 강타 예고한 적) 그 적의 다음 단일 공격 피해를 60% 줄인다', '[덮어씀] AINFO.dodge는 비 v2 글. v2는 AINFO2.dodge(parryRed). 기본 60% = parryRed(novice)', () => Math.round(E('parryRed(mkPlayer("novice", {}))') * 100) === 60);
   A('고른 적의 다음 공격 피해를 60% 줄인다', '기본 흘리기 60% = parryRed(novice) (암살자 70%, 민첩 0.5%p)', () => Math.round(E('parryRed(mkPlayer("novice", {}))') * 100) === 60);
   A('그 적의 붕괴 게이지 +25', '강타를 흘리면 addBreak(src, 25)', () => has('24-clock-damage.js', "if (o.charged) { addBreak(b, o.src, 25)"));
@@ -117,11 +115,7 @@ module.exports = function (api) {
   A('빠르기 1.5 이상인 적만', 'RND_TWICE = 1.5', () => E('RND_TWICE') === 1.5);
   A('0이 되면 쓰러집니다.', 'checkEnd: 생명력 0 이하면 패배', () => has('24-clock-damage.js', /function checkEnd\(b\) \{[^]{0,400}p\.hp <= 0/));
   A('최대치의 5%', 'tickOnce: mp + mpMax × 0.05 (옛 마나. v2 직업은 마나 0)', () => has('24-clock-damage.js', 'p.mpMax * 0.05'));
-  A('방어 20, 흘리기 30(암살자 25)이 듭니다', "강공격은 HEAVY_COST(" + E('HEAVY_COST') + ") 템플릿 = heavyCost(novice), guardCost 20 · dodgeCost 30, 암살자 25", () => E('heavyCost(mkPlayer("novice", {}))') === E('HEAVY_COST') && E('guardCost(mkPlayer("novice", {}))') === 20 && E('dodgeCost(mkPlayer("novice", {}))') === 30 && E('dodgeCost(mkPlayer("assassin", {}))') === 25 && E('INFO2["bar:st"][1]').startsWith('강공격 ' + E('HEAVY_COST') + ','));
-  A('라운드가 끝날 때마다 10씩 차고, 스태미나 플라스크로 60을 채웁니다', 'ST_REGEN = 10 · STAM_FLASK = 60', () => E('ST_REGEN') === 10 && E('STAM_FLASK') === 60);
-  A('0이 되면 탈진합니다', 'finishPlayer: p.st <= 0 → exhaust', () => has('32-player-action.js', 'if (p.st <= 0) { p.st = 0; p.exhaust = 1; }'));
   A('강타 흘리기 25씩 찹니다', "bar:bk: 규칙 켬(BRK_RULE.basic0)이면 강공격 round(35 × heavyMul) · 기본 공격 0(실행 " + BRKX().map(Math.round).join(' · ') + "), 끈 기준선 글은 기본 10 · 강공격 35. 강타 흘리기 addBreak(src, 25)", () => E('BRK_RULE.basic0') === true && BRKX()[0] === 0 && E('INFO2["bar:bk"][1]').includes('강공격 ' + Math.round(BRKX()[1]) + ',') && BRK_OFF10() && has('32-player-action.js', /\? 30 : 35\) \+ 5 \* Math\.floor/) && has('24-clock-damage.js', "addBreak(b, o.src, 25)"));
-  A('방을 이겨도 차지 않고, 샘과 야영지에서 셋 다 1씩 찹니다', '야영지(80-events)와 샘: flask life · mana · stam 각각 +1', () => has('80-events.js', /for \(const fk of \['life', 'mana', 'stam'\]\) p\.flask\[fk\] = Math\.min\(flaskCap\(p, fk\), \(p\.flask\[fk\] \|\| 0\) \+ 1\)/) && has('80-events.js', "p.flask.stam = Math.min(flaskCap(p, 'stam'), (p.flask.stam || 0) + 1)"));
   A('받는 피해가 20% 늘어납니다', 'hurtPlayer: p.st <= 0 || p.exhaust → ×1.2', () => has('24-clock-damage.js', 'if (p.st <= 0 || p.exhaust) d *= 1.2'));
   A('받는 피해 +20%', 'hurtPlayer: p.st <= 0 || p.exhaust → ×1.2', () => has('24-clock-damage.js', 'if (p.st <= 0 || p.exhaust) d *= 1.2'));
   A('30까지 차면 풀립니다', 'finishPlayer: p.exhaust && p.st >= 30 → 0', () => has('32-player-action.js', 'if (p.exhaust && p.st >= 30) p.exhaust = 0'));
@@ -164,7 +158,7 @@ module.exports = function (api) {
   const NOPOOL = k => E(`[1, 2, 3].every(c => !poolOf(c).includes(${q(k)}))`);
   A('무기 피해 −15%', "갈고리(hook · 고유 cm_hook): outDmg 무기 ×0.85", () => has('32-player-action.js', "(p.eq.weapon === 'hook' || uqF(p, 'u_wpnCut')) && o.weapon) d *= 0.85"));
   A('최대 생명력 −10%', '판금(plate): calcHpMax ×0.9', () => ITEM_HP('plate', 0.9));
-  A('흘리기 스태미나 +10', '증인의 부적(witness): dodgeCost +10', () => E('dodgeCost(mkPlayer("assassin", { amulet: "witness" })) - dodgeCost(mkPlayer("assassin", {}))') === 10);
+  A('흘리기 유산 +1', '증인의 부적(witness): 흘리기 유산 +1', () => E('dodgeCost(mkPlayer("assassin", { amulet: "witness" })) - dodgeCost(mkPlayer("assassin", {}))') === 1);
   A('생명력 플라스크 회복 −10%', '역류의 성배(chalice): flaskHealFrac ×0.9', () => RATIO('flaskHealFrac(mkPlayer("novice", { flask: "chalice" })) / flaskHealFrac(mkPlayer("novice", {}))', 0.9));
   A('생명력 플라스크 회복 −25%', '끓는 플라스크(boilflask): ×0.75', () => RATIO('flaskHealFrac(mkPlayer("novice", { flask: "boilflask" })) / flaskHealFrac(mkPlayer("novice", {}))', 0.75));
   A('생명력 플라스크 회복 −20%', '피의 기름(bloodoil): ×0.8', () => has('20-battle-state.js', "p.eq.flask === 'bloodoil' ? 0.8 : 1"));
@@ -172,7 +166,7 @@ module.exports = function (api) {
   A('한 번에 50%, 합쳐 100%다', '쌍날 단검(twin): 기본 공격 d × 0.5 두 번', () => has('32-player-action.js', "hurtEnemy(b, tgt, d * 0.5, { single: 1, melee: melee1, label: '첫 날' })") && has('32-player-action.js', "hurtEnemy(b, tgt, d * 0.5, { single: 1, melee: melee1, label: '둘째 날' })"));
   A('강공격 피해 −20%', '쌍날 단검(twin): heavyBase ×0.8', () => RATIO('heavyBase(mkPlayer("novice", { weapon: "twin" })) / heavyBase(mkPlayer("novice", {}))', 0.8));
   A('강공격의 붕괴 +20.', "무거운 망치(maul): addBreak (maul ? 20 : 0)", () => has('32-player-action.js', "(p.eq.weapon === 'maul' ? 20 : 0)"));
-  A('강공격 스태미나 +10', '무거운 망치(maul): heavyCost +10', () => E('heavyCost(mkPlayer("novice", { weapon: "maul" })) - heavyCost(mkPlayer("novice", {}))') === 10);
+  A('강공격 유산 +1', '무거운 망치(maul): 강공격 유산 +1', () => E('heavyCost(mkPlayer("assassin", { weapon: "maul" })) - heavyCost(mkPlayer("assassin", {}))') === 1);
   A('피해 2를 되돌린다', "가시 갑옷(thorns · 고유 cm_thorns): 방어 중 전열 적에게 hurtEnemy(src, 2)", () => has('24-clock-damage.js', "if (p.guard && (p.eq.armor === 'thorns' || uqF(p, 'u_thorns')) && o.src && o.src.alive && !o.dot && o.src.row === 'front') hurtEnemy(b, o.src, 2"));
   A('최대 생명력 −5%', '가시 갑옷 · 망토 · 방패 문장: calcHpMax ×0.95', () => ITEM_HP('thorns', 0.95) && ITEM_HP('cloak', 0.95) && ITEM_HP('wardcrest', 0.95));
   A('흘리기로 줄이는 피해 +15%p(최대 90%)', '그림자 망토(cloak): parryRed +0.15, 상한 0.9', () => near(E('parryRed(mkPlayer("assassin", { armor: "cloak" })) - parryRed(mkPlayer("assassin", {}))'), 0.15) && has('20-battle-state.js', 'Math.min(0.9,'));
@@ -326,7 +320,7 @@ module.exports = function (api) {
 
 
   const comfort = [
-    ['선택한 적의 공격 피해 −70%', 'parryRed(mkPlayer("assassin",{}))===0.7 && dodgeCost(mkPlayer("assassin",{}))===25'],
+    ['선택한 적의 공격 피해 −70%', 'parryRed(mkPlayer("assassin",{}))===0.7 '],
     ['2회 연속 행동', 'roundOrder.toString().includes("pDouble")'],
     ['내 차례당 1회', 'BUILDS.spellblade.altWard===4 && BLOOD.perTurn===1'],
     ['▶ 공격은 기 1을 써서 피해 +25%', 'MONK.kiCtr===1 && (() => { const p = mkPlayer("monk", {}, {}), b = newBattle(p, [mkEnemy("bruiser", false, 0)], {}); b.cur = { id: "basic" }; const a = outDmg(b, 100, {}); addS(b, p, "empower", 1); return Math.abs(outDmg(b, 100, {}) / a - 1.25) < 1e-9; })()'],

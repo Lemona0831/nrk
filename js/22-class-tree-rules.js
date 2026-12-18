@@ -47,6 +47,14 @@ const poolOk = (p, k) => !(isV2(p) && YS_OFF.includes(k)) && !(isV2(p) && V2_OFF
 const CD_USED = 999;
 function resetCharges(p) { p.cd = {}; p.cdJust = null; p.hsAt = {}; p.ys = ysStartOf(p); p.pbuf = null; p.dodgeRed = 0; p.dodgeOn = null; if (p.build === 'spellblade') { p.sbLast = null; p.sbRun = 0; p.edge = null; p.sbSt = {}; } if (p.build === 'warden') p.wdSt = {}; /* M5-1: 태세는 전투마다 꺼진 채 시작 */ if (p.build === 'monk') p.mkSt = {}; /* M5-2 수도승 승부수 · 결합 칸 */ if (p.build === 'assassin') p.asSt = {}; /* M5-3 암살자 */ if (p.build === 'hunter') p.hnSt = {}; /* M5-4 사냥꾼 */ if (p.build === 'elementalist') p.elSt = { el: 'fire' }; /* M5-5 원소술사: 전투는 불로 시작 */ if (p.build === 'bloodmage') p.payCut = []; if (p.build === 'hunter') { p.bbuf = null; p.hnLastT = null; p.hnPass = 0; p.hnAside = 0; } if (p.build === 'assassin') { p.asParT = null; p.asChain = 0; } } // 10월 18일 0.8.0 5단계 암살자: 흘려 냄 표시 · 연이은 흘림은 전투마다 새로 // 0.8.0 5단계 사냥꾼: 기본 공격 버프 · 직전에 친 적은 전투마다 새로 // 마검사: 직전 종류 · 이어진 교대 · 칼은 전투마다 새로. 숨겨진 직업 3: 값 깎기도
 const ysNow = p => p.ys == null ? YUSAN.start : p.ys;
+/* 0.9.0 덜어내기 2단계: 행동 자원 하나(YUSAN.one). 강공격 · 방어 · 흘리기의 값과 낼 수 있는지, 내기 */
+const ysOne = p => !!(YUSAN.one && p && isV2(p));
+const stHas = (p, c) => ysOne(p) ? ysNow(p) >= c : p.st >= c;
+const stLab = (p, c) => ysOne(p) ? (c ? '유산 ' + c : '비용 없음') : '스태미나 ' + c;
+function stPay(b, c, why) { const p = b.p; if (!ysOne(p)) { p.st -= c; return; } p.ys = ysNow(p); const y0 = p.ys; p.ys = Math.max(0, p.ys - c); if (b.rec) b.rec.push({ k: 'yspend', t: r1(b.t), id: why, cost: c, ys: p.ys }); if (c) logp(b, 'sys', '유산 ' + y0 + ' → ' + p.ys + ' (' + why + ')'); }
+/* 스태미나는 쓰지 않으므로 늘 가득으로 둔다(탈진 · 스태미나 조건 효과가 일어나지 않는다) */
+const consGone = k => !!(YUSAN.one && CONS[k] && CONS[k].k === 'stam'); /* 0.9.0: 스태미나 소모품(각성 잎)은 더 나오지 않는다 */
+function stPin(p) { if (ysOne(p)) { p.st = p.stMax; p.exhaust = 0; } }
 /* 유산 더하기 (상한까지). src: turn · resp · refund · item · flask. g = 실제로 든 양(0이면 상한에 막혀 버려짐) */
 function ysAdd(b, n, src, why) {
   const p = b.p; if (!isV2(p) || b.over) return 0; p.ys = ysNow(p); const y0 = p.ys; const g = p.sbSt && p.sbSt.fireBody ? 0 : Math.max(0, Math.min(n, ysCapOf(p) - p.ys)); p.ys += g; // 0.8.0 M5-0 불의 몸: 그동안 유산 0

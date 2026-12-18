@@ -21,14 +21,16 @@ function pickDodge(b) {
   const hv = al.filter(e => e.intent && e.intent.k === 'heavy').sort((x, y) => actIdx(b, x) - actIdx(b, y))[0];
   return hv || al.filter(e => e.intent && ['attack', 'mirror'].includes(e.intent.k)).sort((x, y) => actIdx(b, x) - actIdx(b, y))[0] || al[0];
 }
-function dodgeCost(p) { return Math.max(0, actCost(p, 'dodge', (p.build === 'assassin' && isV2(p) ? 25 : 30) + (p.eq.amulet === 'witness' ? 10 : 0) - Math.floor(stat(p, 'dex') / 10)) - (p.pbuf ? p.pbuf.stam : 0)); }
-const guardCost = p => actCost(p, 'guard', 20);
-const heavyCost = p => actCost(p, 'heavy', HEAVY_COST + (p.eq.weapon === 'maul' && isV2(p) ? 10 : 0)); // 무거운 망치(0.6a.2): 강공격 스태미나 +10 (옛 대가 "1.3T → 1.4T"는 라운드에서 차이가 없다)
+/* 0.9.0 덜어내기 2단계: 행동 자원이 유산 하나면 장비 · 노드의 "스태미나 +N" 대가는 유산 +1로 읽는다. 스태미나를 줄이는 효과는 읽지 않는다 */
+const ysActCost = (p, id, extra) => YUSAN.oneCost[id] + (fxAdd(p, 'cost', p, id) + extra > 0 ? 1 : 0);
+function dodgeCost(p) { if (ysOne(p)) return ysActCost(p, 'dodge', p.eq.amulet === 'witness' ? 10 : 0); return Math.max(0, actCost(p, 'dodge', (p.build === 'assassin' && isV2(p) ? 25 : 30) + (p.eq.amulet === 'witness' ? 10 : 0) - Math.floor(stat(p, 'dex') / 10)) - (p.pbuf ? p.pbuf.stam : 0)); }
+const guardCost = p => ysOne(p) ? ysActCost(p, 'guard', 0) : actCost(p, 'guard', 20);
+const heavyCost = p => ysOne(p) ? ysActCost(p, 'heavy', p.eq.weapon === 'maul' ? 10 : 0) : actCost(p, 'heavy', HEAVY_COST + (p.eq.weapon === 'maul' && isV2(p) ? 10 : 0)); // 무거운 망치(0.6a.2): 강공격 스태미나 +10 (옛 대가 "1.3T → 1.4T"는 라운드에서 차이가 없다)
 function actionList(b) {
   const p = b.p; const B = BUILDS[p.build];
   const L = [
     { id: 'basic', n: CANTRIP[p.build] || '기본 공격', melee: isCaster(p) || (BUILDS[p.build] || {}).ranged ? 0 : 1, ranged: isCaster(p) || (BUILDS[p.build] || {}).ranged ? 1 : 0, cost: '비용 없음', time: 1, ok: true },
-    (() => { const led = p.eq.ring2 === 'ledger' || p.eq.ring1 === 'ledger'; const hcst = heavyCost(p); const lack = Math.max(0, hcst - p.st); const hc = ledgerCost(p, lack); const ok = p.st >= hcst || (led && p.hp > hc + 1); return { id: 'heavy', n: isCaster(p) ? '집중 주문' : '강공격', melee: isCaster(p) ? 0 : 1, ranged: isCaster(p) ? 1 : 0, cost: lack > 0 && led ? '스태미나 ' + Math.floor(p.st) + ' + 생명력 ' + Math.ceil(hc) : '스태미나 ' + hcst, time: 1.3, ok, why: !ok && led && lack > 0 ? '생명력이 모자랍니다(피의 계산서)' : null }; })(),
+    (() => { const led = p.eq.ring2 === 'ledger' || p.eq.ring1 === 'ledger'; const hcst = heavyCost(p); const one = ysOne(p); const lack = one ? 0 : Math.max(0, hcst - p.st); const hc = ledgerCost(p, lack); const ok = stHas(p, hcst) || (!one && led && p.hp > hc + 1); return { id: 'heavy', n: isCaster(p) ? '집중 주문' : '강공격', melee: isCaster(p) ? 0 : 1, ranged: isCaster(p) ? 1 : 0, cost: lack > 0 && led ? '스태미나 ' + Math.floor(p.st) + ' + 생명력 ' + Math.ceil(hc) : stLab(p, hcst), time: one ? 1 : 1.3, ok, why: !ok && led && lack > 0 ? '생명력이 모자랍니다(피의 계산서)' : null }; })(),
   ];
   const SKM = skillMap(p.build);
   if (isV2(p)) for (const sid of skillsOf(p)) { // 10월 15일 유산 1차 시제품: 쿨타임 대신 유산 비용(skCost). wait = 모자란 유산(차례마다 +1이므로 기다릴 차례 수와 같다), 전투마다 1번을 썼으면 CD_USED
@@ -84,11 +86,11 @@ function actionList(b) {
     if (!why && p.build === 'priest' && !['poison', 'bleed', 'ignite', 'chill', 'weak', 'vuln'].some(k => p.s[k]) && p.hp >= p.hpMax) why = '지울 것도 회복할 것도 없음';
     L.push({ id: 'sig', n: S.n, sig: 1, self: S.tgt ? 0 : 1, ranged: S.tgt ? 1 : 0, cost: S.cd ? S.cd + '차례마다' : '분노 5', time: S.time, ok: !why, why });
   } }
-  { const sg = !!(p.wdSt && p.wdSt.siege), yk = !!(p.mkSt && p.mkSt.yeok); L.push({ id: 'guard', n: '방어', self: 1, cost: '스태미나 ' + guardCost(p), time: 1, ok: !sg && !yk && p.st >= guardCost(p), why: sg ? '파성: 방어할 수 없습니다' : yk ? '역천권: 방어할 수 없습니다' : null }); } // M5-1 파성추 · M5-2 역천권 대가
-  { const np = fxFlag(p, 'noParry') || !!(p.asSt && p.asSt.noParry > 0), vl = !!(p.wdSt && p.wdSt.valor); L.push({ id: 'dodge', n: '흘리기', dodge: 1, cost: '스태미나 ' + dodgeCost(p), time: 1, ok: !np && !vl && p.st >= dodgeCost(p), why: p.asSt && p.asSt.noParry > 0 ? '무영살의 대가: 흘리기를 못 한다' : np ? '무거운 갑주: 흘리기를 쓸 수 없습니다' : vl ? '용맹: 흘리기를 쓸 수 없습니다' : null }); } // M5-1 용맹한 방벽 대가 // 큰 각인 무거운 갑주
+  { const sg = !!(p.wdSt && p.wdSt.siege), yk = !!(p.mkSt && p.mkSt.yeok); L.push({ id: 'guard', n: '방어', self: 1, cost: stLab(p, guardCost(p)), time: 1, ok: !sg && !yk && stHas(p, guardCost(p)), why: sg ? '파성: 방어할 수 없습니다' : yk ? '역천권: 방어할 수 없습니다' : null }); } // M5-1 파성추 · M5-2 역천권 대가
+  { const np = fxFlag(p, 'noParry') || !!(p.asSt && p.asSt.noParry > 0), vl = !!(p.wdSt && p.wdSt.valor); L.push({ id: 'dodge', n: '흘리기', dodge: 1, cost: stLab(p, dodgeCost(p)), time: 1, ok: !np && !vl && stHas(p, dodgeCost(p)), why: p.asSt && p.asSt.noParry > 0 ? '무영살의 대가: 흘리기를 못 한다' : np ? '무거운 갑주: 흘리기를 쓸 수 없습니다' : vl ? '용맹: 흘리기를 쓸 수 없습니다' : null }); } // M5-1 용맹한 방벽 대가 // 큰 각인 무거운 갑주
   L.push({ id: 'flaskL', n: p.eq.flask === 'chalice' ? '역류의 성배' : '생명력 플라스크', self: 1, cost: '남은 ' + p.flask.life, time: 0.5, ok: p.flask.life > 0 });
-  L.push({ id: 'flaskM', n: isV2(p) ? '정화 플라스크' : '마나 플라스크', self: 1, cost: '남은 ' + p.flask.mana, time: 0.5, ok: p.flask.mana > 0 });
-  L.push({ id: 'flaskS', n: '스태미나 플라스크', self: 1, cost: '남은 ' + (p.flask.stam || 0), time: 0.5, ok: (p.flask.stam || 0) > 0 });
+  if (!ysOne(p)) L.push({ id: 'flaskM', n: isV2(p) ? '정화 플라스크' : '마나 플라스크', self: 1, cost: '남은 ' + p.flask.mana, time: 0.5, ok: p.flask.mana > 0 });
+  if (!ysOne(p)) L.push({ id: 'flaskS', n: '스태미나 플라스크', self: 1, cost: '남은 ' + (p.flask.stam || 0), time: 0.5, ok: (p.flask.stam || 0) > 0 });
   if (!b.ctx.boss && !b.ctx.scen && !b.ctx.tut) L.push({ id: 'flee', n: '도망', self: 1, cost: '성공 ' + Math.round(fleeChance(b) * 100) + '%', time: 1, ok: true });
   if (isCh2(b)) ch2Actions(b, L); // A2 빚 갚기 · 등불 기름 · 거래
   if (isW3(b)) w3Actions(b, L); // A3 틈 막기
@@ -104,7 +106,7 @@ function actionList(b) {
     for (const a of L) if (a.ok && a.v2 && a.s && a.s.fx.some(e => e.k === 'asBloom') && p.hp <= p.hpMax * AS_BOUND.bloomHp) { a.ok = false; a.why = '생명력이 최대치의 15% 이하라 쓸 수 없다'; }
     if (b.asChainAgain) { for (const a of L) if (a.ok && a.id !== b.asChainAgain) { a.ok = false; a.why = '연쇄 격발을 다시 쓰는 차례'; } L.push({ id: 'as_end', n: '차례 넘기기', self: 1, cost: '비용 없음', time: 1, ok: true, d: '연쇄 격발을 다시 쓰지 않고 차례를 끝낸다.' }); } }
   if (p.build === 'hunter' && uqF(p, 'u_slowNorm')) for (const a of L) if (a.v2 && a.s && a.s.time === 'slow') a.time = SKK.T.normal; /* M6-1 고유 hn_r3: 느린 스킬이 보통 빠르기(연계 빠른 행동은 s.time을 본다) */
-  if (b.bonusUsed) for (const a of L) if (a.time >= 1.25 && a.ok) { a.ok = false; a.why = '빠른 행동을 써서 이번 차례엔 느린 행동 불가'; } // 느린 행동은 두 칸
+  if (b.bonusUsed && !ysOne(p)) for (const a of L) if (a.time >= 1.25 && a.ok) { a.ok = false; a.why = '빠른 행동을 써서 이번 차례엔 느린 행동 불가'; } // 느린 행동은 두 칸
   return b.ctx.allow ? L.filter(a => b.ctx.allow.includes(a.id)) : L; // 수련장: 그 장면에서 배우는 행동만
 }
 function fleeChance(b) { return clamp(0.6 + (pSpeed(b) - 1) * 0.4, 0.05, 0.95); }
@@ -222,8 +224,8 @@ function playerAct(b, id, tgtId) {
     }
     case 'heavy': {
       const tele = ysBigTele(tgt); // 10월 15일 유산 1차 시제품: 예고 중인 적을 맞히면 붕괴를 크게 더한다(무너뜨리기 유도). 강적 · 정예 · 보스는 확정 끊기 없음
-      let pay = heavyCost(p); p.fxHeavyDisc = 0; if (p.st < pay) { const lack = pay - p.st; const hc = ledgerCost(p, lack); p.hp -= hc; logp(b, 'bad', '피로 값을 치른다. 생명력 ' + r1(hc)); if (scarRate(p) > 0) p.scar = Math.min(p.hpMax * .5, p.scar + hc * scarRate(p)); pay = p.st; }
-      p.st -= pay;
+      let pay = heavyCost(p); p.fxHeavyDisc = 0; if (ysOne(p)) { stPay(b, pay, '강공격'); pay = 0; } else if (p.st < pay) { const lack = pay - p.st; const hc = ledgerCost(p, lack); p.hp -= hc; logp(b, 'bad', '피로 값을 치른다. 생명력 ' + r1(hc)); if (scarRate(p) > 0) p.scar = Math.min(p.hpMax * .5, p.scar + hc * scarRate(p)); pay = p.st; }
+      if (!ysOne(p)) p.st -= pay;
       if ((p.eq.weapon === 'hook' || uqF(p, 'u_hook')) && tgt.row === 'back') { /* M6-1 고유 cm_hook */ tgt.row = 'front'; logp(b, 'crit', '갈고리가 ' + tgt.n + '을(를) 앞으로 끌어낸다'); }
       if (p.eq.weapon === 'twinblades') { const hd = outDmg(b, heavyBase(p), { weapon: 1 }) * 0.6; const mh = isMeleeAct(p, 'heavy') ? 1 : 0; const d1 = hurtEnemy(b, tgt, hd, { single: 1, melee: mh, label: '첫 칼' }); if (b.sbK) sbEdgeHit(b, tgt, d1); if (tgt.alive) hurtEnemy(b, tgt, hd, { single: 1, melee: mh, label: '둘째 칼' }); fxHit('twinblades'); }
       else { const d1 = hurtEnemy(b, tgt, outDmg(b, heavyBase(p), { weapon: 1 }), { single: 1, melee: isMeleeAct(p, 'heavy') ? 1 : 0, label: isCaster(p) ? '집중 주문' : '강공격' }); if (b.sbK) sbEdgeHit(b, tgt, d1); } // 사냥꾼 강공격은 활이라 근접이 아니다
@@ -285,9 +287,9 @@ function playerAct(b, id, tgtId) {
       if (k && tgt.alive) { addS(b, tgt, k, left); logp(b, 'good', '내 ' + (k === 'vuln' ? '취약' : '약화') + '을(를) ' + tgt.n + '에게 떠넘긴다'); }
       p.lastSkillDmg = d; break;
     }
-    case 'guard': p.st -= guardCost(p); p.guard = 1; if (isCf(p)) cfCleanse(b, { n: CONF.guard }, '방어', 'guard'); // 숨겨진 직업 2: 방어하면 해로운 상태를 지운다
+    case 'guard': stPay(b, guardCost(p), '방어'); p.guard = 1; if (isCf(p)) cfCleanse(b, { n: CONF.guard }, '방어', 'guard'); // 숨겨진 직업 2: 방어하면 해로운 상태를 지운다
       if (p.build === 'warden') { const g = addWard(b, p, wdGuardWard(p)); logp(b, 'good', '방패를 세운다. 보호막 +' + Math.round(g)); } if (p.build === 'templar') { p.ward = Math.min(30, (p.ward || 0) + 11); logp(b, 'good', '빛의 방패가 몸을 감싼다. 보호막 ' + p.ward); } logp(b, 'sys', '자세를 낮추고 막을 준비를 한다. 다음 차례까지 받는 피해 절반'); break;
-    case 'dodge': p.st -= dodgeCost(p); if (p.asChain) p.asChain = 0; /* 10월 18일 0.8.0 5단계 연이은 흘림(한 번) */ setParry(b, tgt, null, null); logp(b, 'sys', tgt.n + '의 다음 공격을 흘릴 준비를 한다' + (p.dodgeRed ? '. 피해 ' + Math.round(p.dodgeRed * 100) + '% 감소' : '')); break;
+    case 'dodge': stPay(b, dodgeCost(p), '흘리기'); if (p.asChain) p.asChain = 0; /* 10월 18일 0.8.0 5단계 연이은 흘림(한 번) */ setParry(b, tgt, null, null); logp(b, 'sys', tgt.n + '의 다음 공격을 흘릴 준비를 한다' + (p.dodgeRed ? '. 피해 ' + Math.round(p.dodgeRed * 100) + '% 감소' : '')); break;
     case 'flaskL': {
       p.flask.life--; const heal = uqF(p, 'u_flaskNoHp') ? 0 : p.hpMax * flaskHealFrac(p) * healMul(p); /* M6-1 고유 wd_r6 쇳물 플라스크 대가: 생명력을 회복하지 못한다 */ if (uqF(p, 'u_flaskFree')) b.uqFlaskFree = 1; /* M6-1 고유 cm_fastflask: 차례를 끝내지 않는다(finishPlayer) */
       if (p.eq.flask === 'boilflask') { for (const e of alive(b).slice()) hurtEnemy(b, e, outDmg(b, 5, {}), { aoe: 1, fire: 1, label: '끓는 플라스크' }); }
@@ -400,7 +402,7 @@ function finishPlayer(b, time, lost) {
   if (p.selfBad) cfSelfApply(b); // 숨겨진 직업 2: 고행은 출혈 발동 뒤에 걸린다
   b.atkUsed = 0; b.empUsed = 0;
   if (!lost) kiSettle(b); // 이 행동으로 얻은 강화(기)는 −1 다음에 든다
-  if (p.st <= 0) { p.st = 0; p.exhaust = 1; }
+  stPin(p); if (p.st <= 0) { p.st = 0; p.exhaust = 1; }
   if (p.exhaust && p.st >= 30) p.exhaust = 0;
   // 내 차례 = 빠른 행동 1번(먼저) + 주 행동 1번 (10월 3일, 기획서 12.7절). 빠른 칸을 쓰면 차례가 이어지고, 주 행동을 하면 차례가 끝난다.
   // 느린 행동은 두 칸을 다 쓴다(빠른 칸이 남아 있어야 한다). 성인의 성배·수확자의 손: 다음 빠른 행동 한 번은 빠른 칸을 쓰지 않는다

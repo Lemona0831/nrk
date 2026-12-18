@@ -46,8 +46,8 @@ function vTitle() {
 const CNAMES = ['아르덴', '베일', '카엘', '로웬', '세린', '이렌', '모르간', '하엘', '테오', '엘다', '미르', '오웬', '리안', '세라', '단테', '노아', '에반', '루카', '시엘', '하린', '바엘', '유리엘', '케인', '마렌'];
 function vCreate() {
   const C = G.cre || { step: 'name' }; const S = G.sheet && G.sheet.data.first ? G.sheet : null;
-  const step = S ? (S.kind === 'alloc' && G.run && G.run.alloc ? (G.run.alloc.step === 'a' ? 'act' : 'pas') : S.kind) : C.step; const si = { name: 0, cls: 1, pas: 2, act: 3 }[step] || 0; // 10월 16일 0.8.0 2단계: 이름 → 직업 → 패시브(큰 각인) → 액티브
-  let h = `<ol class="stepper" aria-label="캐릭터 만들기">${['이름', '직업', '패시브', '액티브'].map((x, i) => `<li class="${i < si ? 'done' : i === si ? 'now' : ''}"${i === si ? ' aria-current="step"' : ''}><span>${i + 1}</span>${x}</li>`).join('')}</ol>`;
+  const step = S ? (S.kind === 'alloc' && G.run && G.run.alloc ? (G.run.alloc.step === 'a' ? 'act' : 'pas') : S.kind) : C.step; const one = !!(G.run && G.run.alloc && treeOne(G.run.build)); const si = (one ? { name: 0, cls: 1, pas: 2, act: 2 } : { name: 0, cls: 1, pas: 2, act: 3 })[step] || 0; // 10월 16일 0.8.0 2단계: 이름 → 직업 → 패시브(큰 각인) → 액티브
+  let h = `<ol class="stepper" aria-label="캐릭터 만들기">${(one ? ['이름', '직업', '트리'] : ['이름', '직업', '패시브', '액티브']).map((x, i) => `<li class="${i < si ? 'done' : i === si ? 'now' : ''}"${i === si ? ' aria-current="step"' : ''}><span>${i + 1}</span>${x}</li>`).join('')}</ol>`;
   if (S) { const [t, body] = sheetParts(S); return h + `<section class="card cstep"><h3>${esc(t)}</h3>${body}</section>`; }
   if (step === 'name') {
     return h + `<section class="card cstep"><h3>이름을 정하세요</h3><p class="lore">수도원 아래로 내려갈 사람의 이름. 쓰러지면 이 이름은 돌아오지 않는다.</p><label for="cname">캐릭터 이름 (12자까지)</label><div class="row nowrap"><input id="cname" type="text" maxlength="12" autocomplete="off" value="${esc(C.name || '')}" placeholder="이름을 적거나 주사위를 누르세요"><button data-a="cnroll" aria-label="이름 추천 받기" title="이름 추천">🎲</button></div><p class="mini">랭킹에는 이 이름과 함께 플레이어 이름${G.data.name ? ' "' + esc(G.data.name) + '"' : '(랭킹 화면에서 정함)'}이 보입니다.</p>${G.abandonOnCreate ? '<p class="warn">기존 캐릭터는 보관됩니다. 타이틀에서 골라 이어할 수 있습니다.</p>' : ''}<div class="row"><button class="gold" data-a="cnok">다음: 직업 고르기</button><button data-a="createcancel">그만두기</button></div></section>`;
@@ -272,7 +272,7 @@ function vDash06() {
 function classRuleHtml(build) {
   const B = BUILDS[build], pct = n => Math.round(n * 100);
   const rows = {
-    assassin: [['중독', '적에게 독을 쌓은 뒤, 격발 스킬로 쌓인 독을 터뜨립니다.'], ['흘리기', '선택한 적의 공격 피해 −70% · 스태미나 25.']],
+    assassin: [['중독', '적에게 독을 쌓은 뒤, 격발 스킬로 쌓인 독을 터뜨립니다.'], ['흘리기', '선택한 적의 공격 피해 −70%.']],
     warden: [['방어', `방어하면 보호막 +${WARD.guard}.`], ['보호막', `상한: 최대 생명력의 ${pct(WARD.cap)}%. 후열 공격은 피해의 절반만 흡수합니다.`]],
     hunter: [['원거리', `후열 공격 가능 · 기본 공격은 무기 피해의 ${pct(B.wpnMul)}%.`], ['가속', `전투 시작 시 ${B.openHaste}. 라운드 맨 앞에서 2회 연속 행동.`], ['추적과 연계', '같은 적을 연속으로 맞히면 추적이 쌓여 피해가 늘어납니다. 다른 갈래 스킬을 이어 쓰면 연계: 그 스킬이 빠른 행동이 되어 차례가 이어집니다.']], // M8: M5-4(활 65%, 연계 = 빠른 행동)에 맞춤
     elementalist: [['원거리', `기본 공격 ${pct(B.wpnMul)}% · 집중 주문 ${pct(B.wpnMul * HEAVY_V2)}%. 후열에 닿고 방패병을 통과합니다.`], ['열충격', '같은 적에게 화상과 둔화가 함께 있으면, 내 행동이 끝날 때 두 상태를 모두 소모해 열충격을 일으킵니다.'], ['둔화로 피해 감소', `둔화된 적에게 받는 공격 피해가 ${pct(ELEM.guard)}% 줄어듭니다(강한 공격도).`], ['빙결', `둔화가 가득 차면 그 적은 다음 행동을 놓칩니다(강적 · 보스는 붕괴 +${EL5_BOUND.frzBrk}). 빙결 · 영겁의 정적으로 행동을 놓친 적은 그다음 라운드가 끝날 때까지 다시 얼거나 멈추지 않고 둔화만 남습니다.`] /* 10월 24일 S-5 전투 규칙(js/10 elFrzLk)에 맞춤 */, ['마력탄', '지금 원소(🔥 불 · ❄ 얼음)를 겁니다. 원소 전환으로 바꿉니다.']],

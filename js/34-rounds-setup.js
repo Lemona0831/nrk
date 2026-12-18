@@ -11,7 +11,7 @@ function roundOrder(b, consume, slowMe) {
   const grp = (u, isP) => { if (isP && (b.ambushR && (b.round || 0) === 0)) return 2; if (isP && !u.s.chill && fxList(u).some(([, f]) => f.first)) return 0; if (!isP && u.quick) return 0; if (u.s.haste) return 0; if (u.s.chill) return 2; return 1; };
   const ents = [{ id: 'p', g: grp(p, true), sp: pSpeed(b), i: -1 }].concat(al.map((e, i) => ({ id: e.id, g: grp(e, false), sp: eSpeed(b, e), i })));
   ents.sort((a, c) => a.g - c.g || c.sp - a.sp || a.i - c.i);
-  const out = ents.slice(); for (const x of ents) if (x.id !== 'p' && (x.sp >= RND_TWICE || b.fcTwice)) out.push(Object.assign({}, x, { twice: 1 })); // 두 번 움직이는 적(b.fcTwice: G-1 강적 시계, 비공개 문서 참조)
+  const out = ents.slice(); for (const x of ents) if (x.id !== 'p' && ((x.sp >= RND_TWICE && !ysOne(p)) || b.fcTwice)) out.push(Object.assign({}, x, { twice: 1 })); // 두 번 움직이는 적(b.fcTwice: G-1 강적 시계, 비공개 문서 참조)
   const gale = p.build === 'hunter' && p.hnSt && p.hnSt.gale > 0; /* M5-4 질풍난사: 남은 라운드마다 두 번(가속) */
   if ((p.s.haste || gale) && p.build === 'hunter') { const i = out.findIndex(x => x.id === 'p'); out.splice(i + 1, 0, Object.assign({}, out[i], { extra: 1 })); if (consume) { b.pDouble = b.round || 0; if (gale && !p.s.haste) p.hnSt.gale--; } } /* 10월 18일 0.8.0 5단계(원거리 초안 10절 결정 1): startRound가 b.round를 먼저 올린 뒤 부르므로 지금 라운드가 두 번 움직이는 라운드다. 전에는 + 1이라 hastex(가속 라운드면 ×) · 연속 행동 표시가 그다음 라운드에 붙었다 */ // 가속 (10월 5일 만든 사람 결정): 사냥꾼 전용, 라운드 맨 앞에서 두 번 연달아 움직인다(한 라운드에 한 번). 두 번째 차례는 쿨타임이 줄지 않는다
   if (consume) {
@@ -145,7 +145,7 @@ function endBattleCarry(p) {
   // 방 사이 이월 (4.2): 생명력·마나·플라스크 유지, 스태미나는 50%까지 회복, 전투 상태 해제
   if (p.build === 'monk') { p.kiLeft = st(p, 'empower'); p.stance = null; p.ctrN = 0; } // kiLeft: 0.8.0 5단계 기의 순환(onWin)
   if (p.build === 'hunter') { p.ysLeft = ysNow(p); p.bbuf = null; p.hnLastT = null; p.hnPass = 0; p.hnAside = 0; } // 0.8.0 5단계 사냥꾼: ysLeft 사냥꾼의 휴식(onWin), 기본 공격 버프는 전투가 끝나면 사라진다(2-6a 규칙 6)
-  p.st = Math.max(p.st, 50); p.exhaust = 0; p.s = {}; p.guard = 0; p.dodge = 0; p.stun = 0; p.counter = 0; p.reflux = null; p.rage = 0;
+  p.st = Math.max(p.st, 50); p.exhaust = 0; stPin(p); p.s = {}; p.guard = 0; p.dodge = 0; p.stun = 0; p.counter = 0; p.reflux = null; p.rage = 0;
   if (p.build === 'spellblade') { p.edge = null; p.sbLast = null; p.sbRun = 0; } // 마검사: 칼은 전투가 끝나면 빈다
   if (p.build === 'confessor') { p.selfN = {}; p.selfBad = null; } // 숨겨진 직업 2
   if (p.build === 'bloodmage') p.payCut = []; // 숨겨진 직업 3: 값 깎기는 전투가 끝나면 사라진다

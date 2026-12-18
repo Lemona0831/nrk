@@ -6,7 +6,7 @@ module.exports = function (api) {
   const has = s => SRC.includes(s);
   const C = 'classes';
 
-  add(C, '흘리기는 피해를 70% 줄이고', '실행: parryRed(암살자)=0.7, dodgeCost(암살자)=25', E => E(`(() => { const b = __mk("assassin"); return parryRed(b.p) === 0.7 && dodgeCost(b.p) === 25; })()`));
+  add(C, '흘리기는 피해를 70% 줄이고', '실행: parryRed(암살자)=0.7, 흘리기 비용 0(유산 하나)', E => E(`(() => { const b = __mk("assassin"); return parryRed(b.p) === 0.7 && dodgeCost(b.p) === 0; })()`));
   add(C, '방어하면 보호막 +6', '상수: WARD.guard=' + E('WARD.guard') + ' · cap=' + E('WARD.cap'), E => E('WARD.guard') === 6 && pct(E('WARD.cap')) === 30);
   add(C, '대신 활은 무기 피해의 65%', '상수: BUILDS.hunter.wpnMul=' + E('BUILDS.hunter.wpnMul') + ' (M5-4)', E => pct(E('BUILDS.hunter.wpnMul')) === 65);
   add(C, '추적이 한 겹씩 쌓입니다(최대 3겹)', '상수: HUNT.focusMax=' + E('HUNT.focusMax'), E => E('HUNT.focusMax') === 3);
