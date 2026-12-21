@@ -6,12 +6,13 @@ const FOES = {
   hound: { n: '수도원 개', hp: 34, spd: 132, range: 92, wind: 0.42, hit: 0.34, rest: 0.8, dmg: 9, brk: 34, w: 12, h: 18, reach: 20, leap: 1 },
   shield: { n: '방패 수도사', hp: 78, spd: 46, range: 38, wind: 0.6, hit: 0.18, rest: 0.95, dmg: 16, brk: 66, w: 10, h: 36, reach: 34, lunge: 260, block: 1 },
   priest: { n: '화형 사제', hp: 46, spd: 50, range: 230, keep: 120, wind: 0.75, hit: 0.3, rest: 1.5, dmg: 12, brk: 44, w: 8, h: 40, float: 1 },
+  gargoyle: { n: '가고일', hp: 44, spd: 105, range: 120, wind: 0.6, hit: 0.6, rest: 1.15, dmg: 13, brk: 42, w: 10, h: 26, reach: 18, fly: 74 },
   ringer: { n: '종지기', hp: 820, spd: 56, range: 72, wind: 0.74, hit: 0.2, rest: 0.8, dmg: 20, brk: 240, w: 20, h: 54, big: 1, elite: 1 },
   abbot: { n: '검은 수도원장', hp: 1700, spd: 80, range: 74, wind: 0.56, hit: 0.18, rest: 0.6, dmg: 18, brk: 340, w: 15, h: 74, big: 1, boss: 1, float: 1 },
 };
 class Foe {
   constructor(id, x, o = {}) {
-    Object.assign(this, FOES[id]); this.id = id; this.dmg = Math.round(this.dmg * FOE_DMG); this.maxhp = this.hp; this.brkMax = this.brk; this.brk = 0; this.x = x; this.y = GROUND; this.vx = this.vy = 0; this.dir = x > Game.hero.x ? -1 : 1; this.s = 'spawn'; this.t = 0; this.w0 = Math.random() * 9; this.walk = this.w0; this.cd = 0.3 + Math.random() * 0.9; this.flash = 0; this.burn = 0; this.burnT = 0; this.m = 'slam'; this.dead = 0; this.done = {}; this.seq = 0; this.brkT = 0; this.stag = 0; this.stagT = 0;
+    Object.assign(this, FOES[id]); this.id = id; this.dmg = Math.round(this.dmg * FOE_DMG * Tune.dmg); this.hp = Math.round(this.hp * Tune.hp); this.wind *= Tune.wind; this.maxhp = this.hp; this.brkMax = this.brk; this.brk = 0; this.x = x; this.y = GROUND - (this.fly || 0); this.vx = this.vy = 0; this.dir = x > Game.hero.x ? -1 : 1; this.s = 'spawn'; this.t = 0; this.w0 = Math.random() * 9; this.walk = this.w0; this.cd = 0.3 + Math.random() * 0.9; this.flash = 0; this.burn = 0; this.burnT = 0; this.m = 'slam'; this.dead = 0; this.done = {}; this.seq = 0; this.brkT = 0; this.stag = 0; this.stagT = 0;
     const b = RIGBOX[id]; this.ox = b[2]; this.oy = b[3]; this.R = new Raster(b[0], b[1]); this.lastQ = -1; Fx.burst(x, GROUND - this.h * 0.5, 16, 'gold', 0.5); Fx.ring(x, GROUND - 2, 24, 'gold', 0.4, 0.3);
   }
   set(s) { this.s = s; this.t = 0; this.done = {}; }
@@ -35,7 +36,7 @@ class Foe {
     if (this.big) { Fx.slow = 1.3; Fx.white(0.9); for (const f of Game.foes) if (f !== this && !f.dead) f.die(1); Game.shots.length = 0; Game.zones.length = 0; } if (Game.hero.has('thirst')) { Game.hero.hp = Math.min(Game.hero.maxhp, Game.hero.hp + 6); Fx.embers(Game.hero.x, Game.hero.y - 20, 6, 'blood', 12); }
     for (let i = 0; i < 4; i++) Fx.ghost(this.draw0(OUT), this.x, this.y, this.dir, i % 2 ? '#ffb52e' : '#fff0b8', 0.2 + i * 0.12), (Fx.ghosts[Fx.ghosts.length - 1].o = [this.ox, this.oy]);
   }
-  swing(reach, dmg, h = 44, back = 6) { const H = Game.hero, b = { x: this.x + (this.dir > 0 ? -back : -reach), y: this.y - h, w: reach + back, h }; if (!this.done.hit && boxBox(b, H.box())) { this.done.hit = 1; H.hurt(dmg, this.x); } }
+  swing(reach, dmg, h = 44, back = 6) { const H = Game.hero, b = { x: this.x + (this.dir > 0 ? -back : -reach), y: this.y - h, w: reach + back, h }; if (!this.done.hit && boxBox(b, H.box())) { this.done.hit = 1; H.hurt(dmg, this.x, this); } }
   update(dt) {
     const H = Game.hero; this.t += dt; this.walk += dt; this.flash -= dt; this.cd -= dt; this.brkT -= dt; this.stagT -= dt; if (this.stagT < 0) this.stag = 0; if (this.brkT < 0 && this.s !== 'broken') this.brk = Math.max(0, this.brk - 14 * dt);
     if (this.burn > 0) { this.burn -= dt; this.burnT -= dt; if (Math.random() < 0.3) Fx.embers(this.x, this.y - Math.random() * this.h, 1, 'fire', this.w * 2); if (this.burnT <= 0) { this.burnT = 0.5; this.hp -= 3; Fx.num(this.x, this.y - this.h - 6, 3, 'fire'); if (this.hp <= 0) { this.die(1); return; } } }
@@ -45,6 +46,7 @@ class Foe {
     else if (this.s === 'hurt') { this.vx *= Math.exp(-8 * dt); if (this.t > 0.26) this.set('walk'); }
     else if (H.s === 'dead') { this.vx *= Math.exp(-6 * dt); if (this.s !== 'walk') this.set('walk'); }
     else if (this.boss) this.abbot(dt, H, dx, ad, face); else if (this.id === 'ringer') this.ringer(dt, H, dx, ad, face);
+    else if (this.fly && ['walk', 'wind', 'hit'].includes(this.s)) this.glide(dt, H, dx, ad, face);
     else if (this.s === 'walk') {
       face(); const near = Math.abs(H.y - this.y) < 60; let v = 0;
       if (this.keep) { v = ad < this.keep ? -this.dir : ad > this.range ? this.dir : 0; if (this.x < 40 || this.x > Game.room.w - 40) v = this.dir * 0.4; } else if (ad > this.range * 0.8) v = this.dir; else if (this.cd > 0.2) v = -this.dir * 0.5;
@@ -57,7 +59,16 @@ class Foe {
       if (this.t > this.wind) { this.set('hit'); if (this.leap) { this.vx = this.dir * clamp(ad * 2.9, 150, 330); this.vy = -165; } else this.vx = this.dir * (this.lunge || 0); if (this.arc) Fx.arc(this.arc, this.x + this.dir * 14, this.y - 22, this.dir, 'fire', { dur: 0.2, vx: this.dir * 60 }); Sound.play('miss', 0.6, 0.85); if (this.id === 'priest' && this.seq % 2) { for (let i = -1; i <= 1; i++) { const a = Math.atan2(H.y - 18 - (this.y - 40), dx) + i * 0.26; Game.shots.push(new Shot({ x: this.x + this.dir * 12, y: this.y - 46, vx: Math.cos(a) * 135, vy: Math.sin(a) * 135, r: 5, life: 3, kind: 'orb', pal: 'fire', dmg: this.dmg, cut: 1 })); } Sound.play('fire', 0.6); } }
     } else if (this.s === 'hit') { if (this.id !== 'priest') this.swing(this.reach, this.dmg, this.leap ? 26 : 40); if (!this.leap) this.vx *= Math.exp(-6 * dt); if (this.t > this.hit && (!this.leap || this.y >= GROUND)) this.set('rest'); }
     else if (this.s === 'rest') { this.vx *= Math.exp(-9 * dt); if (this.t > this.rest) { this.set('walk'); this.cd = 0.5 + Math.random() * 0.9; } }
-    this.vy += 620 * dt; this.y = Math.min(GROUND, this.y + this.vy * dt); if (this.y >= GROUND) this.vy = 0; this.x = clamp(this.x + this.vx * dt, 18, Game.room.w - 18);
+    if (!(this.fly && ['spawn', 'walk', 'wind', 'hit'].includes(this.s))) this.vy += 620 * dt; this.y = Math.min(GROUND, this.y + this.vy * dt); if (this.y >= GROUND) this.vy = 0; this.x = clamp(this.x + this.vx * dt, 18, Game.room.w - 18);
+  }
+  /* 가고일: 옆 하늘을 맴돌다 내리꽂히고, 땅에 박힌 동안이 빈틈이다 */
+  glide(dt, H, dx, ad, face) {
+    const up = GROUND - this.fly + Math.sin(this.walk * 3) * 5;
+    if (this.s === 'walk') {
+      face(); const tx = clamp(H.x - this.dir * 78, 24, Game.room.w - 24); this.vx += (clamp((tx - this.x) * 3, -this.spd, this.spd) - this.vx) * Math.min(1, 5 * dt); this.vy = clamp((up - this.y) * 4, -150, 90);
+      const busy = Game.foes.filter(f => f !== this && !f.dead && (f.s === 'wind' || f.s === 'hit')).length; if (this.cd <= 0 && ad < this.range && this.y < GROUND - this.fly + 16 && busy < 2 && Game.onScreen(this.x)) { this.set('wind'); Sound.play('shock', 0.25, 1.7); }
+    } else if (this.s === 'wind') { this.vx *= Math.exp(-7 * dt); this.vy = -14; if (this.t < this.wind * 0.7) face(); if (this.t > this.wind) { this.set('hit'); const a = Math.atan2(GROUND - this.y, clamp(ad, 20, 120)); this.vx = Math.cos(a) * 330 * this.dir; this.vy = Math.sin(a) * 330; Sound.play('miss', 0.7, 1.2); } }
+    else if (this.s === 'hit') { this.swing(this.reach, this.dmg, 28, 12); if (this.y >= GROUND || this.t > this.hit) { this.set('rest'); this.vx *= 0.25; this.vy = 0; Fx.puff(this.x, GROUND, 12, 0, 1.3); Fx.quake(3); Sound.play('land', 0.8, 0.7); } }
   }
   ringer(dt, H, dx, ad, face) {
     if (this.s === 'walk') { face(); this.vx += ((ad > 52 ? this.dir : 0) * this.spd - this.vx) * Math.min(1, 6 * dt); if (Math.floor(this.walk * 1.6) !== Math.floor((this.walk - dt) * 1.6) && ad > 52) { Fx.puff(this.x, this.y, 4); Fx.quake(1.6); } if (this.cd <= 0 && (ad < this.range || (ad < 260 && this.seq % 3 === 2))) { this.m = this.seq % 3 === 1 ? 'swing' : 'slam'; this.far = ad > this.range; this.seq++; this.set('wind'); Sound.play('shock', 0.5, 0.7); } }
@@ -99,8 +110,8 @@ class Foe {
 function zoneTick(z, dt) {
   const H = Game.hero; z.t += dt; if (z.t < 0) return;
   if (z.k === 'fire') { if (Math.random() < 0.35) Fx.embers(z.x, z.y - 2, 1, 'fire', 12, 0.7); z.next -= dt; if (z.next <= 0) for (const f of Game.foes) if (!f.dead && Math.abs(f.x - z.x) < z.r + f.w && Math.abs(f.y - z.y) < 24) { z.next = 0.4; f.hurt(4, 2, 0); f.burn = Math.max(f.burn, 1); } }
-  if (z.k === 'pillar' && z.t > z.warn) { if (!z.go) { z.go = 1; Fx.quake(3); Fx.light(z.x, z.y - 40, 90, '#ff8a2e', 0.4); Fx.embers(z.x, z.y - 10, 16, 'fire', 24, 2); Sound.play('fire', 0.6); if (z.mine) for (const f of Game.foes) if (!f.dead && Math.abs(f.x - z.x) < z.r + f.w) f.hurt(z.dmg, z.brk, 0, { big: 1 }); } if (!z.mine && !z.hit && z.t < z.warn + 0.28 && Math.abs(H.x - z.x) < z.r + 3 && H.y > GROUND - 110) z.hit = H.hurt(z.dmg, z.x); }
-  if (z.k === 'wave') { z.x += z.d * z.v * dt; if (Math.random() < 0.7) Fx.puff(z.x, z.y, 1, z.d); if (!z.hit && Math.abs(H.x - z.x) < z.r + 4 && H.y > GROUND - 12) z.hit = H.hurt(z.dmg, z.x - z.d * 10); if (z.x < 0 || z.x > Game.room.w) z.t = 99; }
+  if (z.k === 'pillar' && z.t > z.warn) { if (!z.go) { z.go = 1; Fx.quake(3); Fx.light(z.x, z.y - 40, 90, '#ff8a2e', 0.4); Fx.embers(z.x, z.y - 10, 16, 'fire', 24, 2); Sound.play('fire', 0.6); if (z.mine) for (const f of Game.foes) if (!f.dead && Math.abs(f.x - z.x) < z.r + f.w) f.hurt(z.dmg, z.brk, 0, { big: 1 }); } if (!z.mine && !z.hit && z.t < z.warn + 0.28 && Math.abs(H.x - z.x) < z.r + 3 && H.y > GROUND - 110) z.hit = H.hurt(z.dmg, z.x, z); }
+  if (z.k === 'wave') { z.x += z.d * z.v * dt; if (Math.random() < 0.7) Fx.puff(z.x, z.y, 1, z.d); if (z.mine) for (const f of Game.foes) if (!f.dead && !z.once.has(f) && Math.abs(f.x - z.x) < z.r + f.w && Math.abs(f.y - z.y) < 30) { z.once.add(f); f.hurt(z.dmg, z.brk * (H.has('heavy') ? 1.5 : 1), z.d * 230, { big: 1 }); } if (!z.mine && !z.hit && Math.abs(H.x - z.x) < z.r + 4 && H.y > GROUND - 12) z.hit = H.hurt(z.dmg, z.x - z.d * 10, z); if (z.x < 0 || z.x > Game.room.w) z.t = 99; }
 }
 function zoneDraw(z, c, cx, cy) {
   const x = Math.round(z.x - cx), y = Math.round(z.y - cy), T = Game.time; if (z.t < 0) return;
@@ -109,5 +120,5 @@ function zoneDraw(z, c, cx, cy) {
     if (z.t < z.warn) { const k = z.t / z.warn, w = Math.round(z.r * 2 * k); c.fillStyle = Math.floor(z.t * 12) % 2 ? '#ffb52e' : '#ff6a1f'; c.fillRect(x - z.r, y, z.r * 2, 1); c.fillRect(x - (w >> 1), y + 1, w, 2); for (let i = 0; i < 6; i++) if ((i + Math.floor(z.t * 10)) % 3 === 0) c.fillRect(x - z.r + i * 6, y - 4 - i % 3 * 3, 1, 3); }
     else { const u = (z.t - z.warn) / (z.dur - z.warn), w = z.r * (u < 0.15 ? 1.15 : 1 - u), H = 128 * Math.min(1, u * 8 + 0.3); for (let j = 0; j < H; j += 2) { const s = Math.round(Math.sin(j * 0.16 - T * 34) * 3), k = 1 - j / H * 0.55; for (const [m, col] of [[1, z.mine ? '#3b9fd8' : '#ff6a1f'], [0.68, z.mine ? '#7df3ff' : '#ffb52e'], [0.34, '#fffbe0']]) { c.fillStyle = col; const q = Math.round(w * k * m); if (q > 0) c.fillRect(x - q + s, y - j - 2, q * 2, 2); } } }
   }
-  if (z.k === 'wave') { for (let i = 0; i < 9; i++) { const h = [3, 6, 10, 14, 16, 12, 8, 5, 2][i]; c.fillStyle = i % 2 ? '#ffc23d' : '#fff0b8'; c.fillRect(x + (i - 4) * 2 * z.d, y - h + (Math.floor(T * 20) + i) % 2, 2, h); c.fillStyle = '#c08a3a'; c.fillRect(x + (i - 4) * 2 * z.d, y - 2, 2, 2); } }
+  if (z.k === 'wave') { for (let i = 0; i < 9; i++) { const h = [3, 6, 10, 14, 16, 12, 8, 5, 2][i]; c.fillStyle = z.mine ? (i % 2 ? '#7df3ff' : '#ffffff') : i % 2 ? '#ffc23d' : '#fff0b8'; c.fillRect(x + (i - 4) * 2 * z.d, y - h + (Math.floor(T * 20) + i) % 2, 2, h); c.fillStyle = z.mine ? '#3b9fd8' : '#c08a3a'; c.fillRect(x + (i - 4) * 2 * z.d, y - 2, 2, 2); } }
 }

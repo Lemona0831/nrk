@@ -2,14 +2,24 @@
 'use strict';
 const ROOM_H = 460, GROUND = 400;
 const ROOMS = [
-  { id: 'hall', n: '무너진 회랑', w: 860, plats: [[250, 344, 90], [520, 336, 100]], waves: [['zealot', 'zealot'], ['hound', 'zealot', 'hound']] },
-  { id: 'library', n: '재가 쌓인 서고', w: 900, plats: [[170, 340, 90], [370, 296, 130], [620, 340, 90]], waves: [['hound', 'hound', 'zealot'], ['priest', 'zealot', 'zealot'], ['priest', 'hound', 'hound']] },
-  { id: 'chapel', n: '꺼진 예배당', w: 920, plats: [[200, 338, 100], [600, 338, 100]], waves: [['shield', 'hound', 'zealot'], ['shield', 'priest', 'zealot'], ['shield', 'shield', 'priest']] },
-  { id: 'tower', n: '종탑', w: 760, plats: [[120, 336, 80], [560, 336, 80]], waves: [['ringer']], elite: 1, bgm: 'ch2_boss' },
-  { id: 'camp', n: '마지막 모닥불', w: 720, plats: [], waves: [], camp: 1 },
-  { id: 'altar', n: '검은 제단', w: 820, plats: [[130, 334, 90], [600, 334, 90]], waves: [['abbot']], boss: 1, bgm: 'ch1_boss' },
+  { id: 'hall', n: '무너진 회랑' },
+  { id: 'library', n: '재가 쌓인 서고' },
+  { id: 'chapel', n: '꺼진 예배당' },
+  { id: 'tower', n: '종탑', elite: 1, bgm: 'ch2_boss' },
+  { id: 'camp', n: '마지막 모닥불', camp: 1 },
+  { id: 'altar', n: '검은 제단', boss: 1, bgm: 'ch1_boss' },
+  { id: 'garden', n: '버려진 묘원', open: 1 },
+  { id: 'crypt', n: '납골당', low: 1 },
 ];
-const TH = { hall: ['#0b0c1c', '#1b2144', '#39508a'], library: ['#0c0a18', '#251c3a', '#584272'], chapel: ['#0a0b1a', '#1b2650', '#4a6fa8'], tower: ['#090a18', '#1c2450', '#5d78b8'], camp: ['#0b0a16', '#201c3a', '#4a4270'], altar: ['#0c0816', '#2b1738', '#6e3660'] };
+/* 내려가는 순서. 이름이 둘인 칸은 갈림길이고, 둘 가운데 하나가 험한 길이 된다 */
+const ROUTE = [['hall'], ['library', 'garden'], ['chapel', 'crypt'], ['tower'], ['camp'], ['altar']];
+/* 방의 폭, 발판, 적의 자리는 maps/(방).js에서 읽는다. Tiled(https://www.mapeditor.org)로 그 파일을 열어 고치고 저장하면 된다(maps/README.md) */
+for (const r of ROOMS) {
+  const m = TileMaps[r.id], on = n => { const l = m.layers.find(v => v.name === n); return l ? l.objects : []; }; r.w = m.width * m.tilewidth; r.waves = [];
+  r.plats = on('platforms').map(o => [Math.round(o.x), Math.round(o.y), Math.round(o.width)]);
+  for (const o of on('foes')) { const p = (o.properties || []).find(v => v.name === 'wave'), k = (p ? p.value : 1) - 1; (r.waves[k] = r.waves[k] || []).push({ id: o.name, x: o.x }); } r.waves = r.waves.filter(Boolean);
+}
+const TH = { hall: ['#0b0c1c', '#1b2144', '#39508a'], library: ['#0c0a18', '#251c3a', '#584272'], chapel: ['#0a0b1a', '#1b2650', '#4a6fa8'], tower: ['#090a18', '#1c2450', '#5d78b8'], camp: ['#0b0a16', '#201c3a', '#4a4270'], altar: ['#0c0816', '#2b1738', '#6e3660'], garden: ['#07121a', '#16343f', '#4f8a92'], crypt: ['#0a0a12', '#1c1a26', '#3d3a4a'] };
 const STONE = ['#0e0d1b', '#17162b', '#22213f', '#302f57', '#454577', '#6a6ca3'].map(c => hex(c));
 
 function skyLayer(th, w, seed) {
@@ -24,7 +34,7 @@ function skyLayer(th, w, seed) {
 }
 /* 벽: 창문은 뚫려 있어 뒤의 달빛이 보인다 */
 function wallLayer(def, w, seed) {
-  const R = new Raster(w, ROOM_H), rnd = mkRng(seed), th = TH[def.id].map(v => hex(v)), base = mixc(hex('#1a1a33'), th[1], 0.45), dk = mixc(base, OUT, 0.42), lt = mixc(base, th[2], 0.42), hi = mixc(base, hex('#a9bce6'), 0.45), open = def.id === 'tower';
+  const R = new Raster(w, ROOM_H), rnd = mkRng(seed), th = TH[def.id].map(v => hex(v)), base = mixc(hex('#1a1a33'), th[1], 0.45), dk = mixc(base, OUT, 0.42), lt = mixc(base, th[2], 0.42), hi = mixc(base, hex('#a9bce6'), 0.45), open = def.id === 'tower' || def.open;
   if (!open) {
     for (let y = 0; y < ROOM_H; y++) for (let x = 0; x < w; x++) { const row = Math.floor(y / 11), off = (row & 1) * 13, bx = Math.floor((x + off) / 26), e = y % 11 === 0 || (x + off) % 26 === 0, v = Math.sin(bx * 12.9 + row * 78.2) * 43758.5, q = v - Math.floor(v), fade = clamp((y - 120) / 260, 0, 1); let c = q > 0.86 ? lt : q < 0.12 ? dk : base; if (e) c = dk; if ((1 - fade) * 0.9 > dith(x, y)) c = mixc(c, OUT, 0.55); R.buf[y * w + x] = c; }
   }
@@ -32,7 +42,7 @@ function wallLayer(def, w, seed) {
   const gothic = (cx, by, hw, h, fill) => { for (let y = 0; y < h; y++) { const top = h - hw * 1.75, k = y > top ? hw * Math.sqrt(Math.max(0, 1 - Math.pow((y - top) / (hw * 1.75), 1.7))) : hw; for (let x = -Math.round(k); x <= Math.round(k); x++) fill(cx + x, by - y, x / hw, y / h, Math.round(k) - Math.abs(x)); } };
   const glass = ['#28508f', '#3b9fd8', '#c08a3a', '#cf1f48', '#4d4a86'].map(c => hex(c));
   const lights = [], cand = [];
-  for (let cx = 75; cx < w && !open; cx += STEP) {
+  for (let cx = 75; cx < w && !open && !def.low; cx += STEP) {
     const stained = def.id === 'chapel' || def.id === 'altar', hw = def.id === 'library' ? 15 : 25, by = def.id === 'library' ? 262 : 322, h = def.id === 'library' ? 86 : 158;
     if (stained && Math.abs(cx - w / 2) < 95) continue;
     gothic(cx, by + 5, hw + 6, h + 14, (x, y, u, v, e) => R.px(x, y, e < 2 ? hi : e < 5 ? lt : dk));
@@ -43,8 +53,15 @@ function wallLayer(def, w, seed) {
     const cx = Math.round(w / 2), cy = 236, r = 62; for (let y = -r - 8; y <= r + 8; y++) for (let x = -r - 8; x <= r + 8; x++) { const d = Math.hypot(x, y), a = Math.atan2(y, x); if (d > r + 8) continue; if (d > r) { R.px(cx + x, cy + y, d > r + 5 ? hi : d > r + 3 ? lt : dk); continue; } const seg = Math.floor((a + Math.PI) / 6.2832 * 12), sp = Math.abs(((a + Math.PI) / 6.2832 * 12) % 1 - 0.5) > 0.5 - 1.1 / (d * 0.52 + 1), rg = d > 40 ? 2 : d > 18 ? 1 : 0; if (sp || Math.abs(d - 40) < 1.2 || Math.abs(d - 18) < 1.2) { R.px(cx + x, cy + y, OUT); continue; } const g = [2, 3, 0, 3, 1][(seg * (rg + 1) + rg) % 5]; R.px(cx + x, cy + y, d < 10 ? hex('#ffe08c') : dith(cx + x, cy + y) < 0.75 ? glass[g] : mixc(glass[g], WHITE, 0.3)); } lights.push([cx, cy, 70]);
   }
   // 기둥
-  for (let cx = open ? 60 : 0; cx <= w; cx += open ? 210 : STEP) { if (!open && (def.id === 'altar' || def.id === 'chapel') && Math.abs(cx - w / 2) < 72) continue; const cw = open ? 13 : 11; for (let y = open ? 40 : 0; y < ROOM_H; y++) for (let x = -cw; x <= cw; x++) { const u = x / cw, fl = Math.abs(x) % 5 === 2; R.px(cx + x, y, u > 0.72 ? hi : u > 0.2 ? (fl ? base : lt) : u < -0.6 ? dk : fl ? dk : base); } for (const [y, e] of [[150, 6], [156, 3], [366, 5], [372, 8]]) { R.rect(cx - cw - e, y, (cw + e) * 2, 5, lt); R.rect(cx - cw - e, y, (cw + e) * 2, 1, hi); R.rect(cx - cw - e, y + 4, (cw + e) * 2, 1, dk); } }
-  if (open) { // 종탑: 하늘이 트이고 큰 종이 걸려 있다
+  if (!def.open) for (let cx = open ? 60 : 0; cx <= w; cx += open ? 210 : STEP) { if (!open && (def.id === 'altar' || def.id === 'chapel') && Math.abs(cx - w / 2) < 72) continue; const cw = open ? 13 : 11; for (let y = open ? 40 : 0; y < ROOM_H; y++) for (let x = -cw; x <= cw; x++) { const u = x / cw, fl = Math.abs(x) % 5 === 2; R.px(cx + x, y, u > 0.72 ? hi : u > 0.2 ? (fl ? base : lt) : u < -0.6 ? dk : fl ? dk : base); } for (const [y, e] of [[150, 6], [156, 3], [366, 5], [372, 8]]) { R.rect(cx - cw - e, y, (cw + e) * 2, 5, lt); R.rect(cx - cw - e, y, (cw + e) * 2, 1, hi); R.rect(cx - cw - e, y + 4, (cw + e) * 2, 1, dk); } }
+  if (def.open) { // 묘원: 철책, 마른 나무, 기운 비석
+    const far = mixc(th[1], OUT, 0.35), iron = mixc(th[0], OUT, 0.3); for (let x = 0; x < w; x++) { const h = 24 + Math.sin(x * 0.012 + 1) * 13 + Math.sin(x * 0.043) * 4; R.rect(x, 372 - h, 1, ROOM_H, dith(x, 1) < 0.5 ? far : mixc(far, th[2], 0.12)); }
+    const tree = (x, y, a, l, r) => { if (l < 6) return; const x1 = x + Math.cos(a) * l, y1 = y + Math.sin(a) * l; R.limb(x, y, r, x1, y1, r * 0.7, [iron, mixc(iron, th[1], 0.4), mixc(iron, th[2], 0.45)]); const n = l > 30 ? 3 : 2; for (let i = 0; i < n; i++) tree(x1, y1, a + (i - (n - 1) / 2) * (0.75 + rnd() * 0.35) + (rnd() - 0.5) * 0.4, l * (0.62 + rnd() * 0.16), r * 0.62); }; for (let x = 130; x < w; x += 250 + rnd() * 90) tree(x, 372, -1.57 + (rnd() - 0.5) * 0.3, 58 + rnd() * 16, 8);
+    for (let x = 3; x < w; x += 13) { const h = 62; R.rect(x, 392 - h, 2, h, iron); R.poly([x - 2, 392 - h, x + 1, 384 - h, x + 4, 392 - h], iron); } R.rect(0, 342, w, 2, iron); R.rect(0, 378, w, 3, iron);
+    for (let x = 40; x < w; x += 46 + rnd() * 58) { const h = 26 + rnd() * 22, bw = 9 + rnd() * 4, k = (rnd() - 0.5) * 6, c = mixc(hex('#39465a'), th[2], 0.2); if (rnd() < 0.35) { R.rect(x - 3, 400 - h - 12, 6, h + 12, c); R.rect(x - 11, 400 - h - 3, 22, 6, c); R.rect(x + 2, 400 - h - 12, 1, h + 12, hi); R.rect(x - 11, 400 - h - 3, 22, 1, hi); } else { R.poly([x - bw, 402, x - bw + k, 400 - h, x - bw * 0.5 + k, 394 - h, x + bw * 0.5 + k, 394 - h, x + bw + k, 400 - h, x + bw, 402], (a, b) => (a > x + bw + k * (402 - b) / h - 3 ? hi : dith(a, b) < 0.75 ? c : mixc(c, OUT, 0.3))); R.rect(x - 4 + k, 406 - h, 8, 1, dk); R.rect(x - 4 + k, 410 - h, 6, 1, dk); } }
+  } else if (def.low) { // 납골당: 뼈가 쌓인 벽감
+    for (let cx = 75; cx < w; cx += STEP) for (const by of [250, 318, 386]) { const hw = 50; gothic(cx, by + 4, hw + 5, 56, (x, y, u, v, e) => R.px(x, y, e < 2 ? hi : e < 4 ? lt : dk)); gothic(cx, by, hw, 48, (x, y) => R.px(x, y, OUT)); for (let row = 0; row < 3; row++) for (let x = cx - hw + 7 + row * 5; x < cx + hw - 6 - row * 5; x += 10) { if (rnd() < 0.16) continue; const y = by - 5 - row * 9, m = [mixc(M.bone[0], OUT, 0.55), mixc(M.bone[1], OUT, 0.5), mixc(M.bone[2], OUT, 0.45)]; R.ell(x, y, 4.4, 4.2, m); R.rect(x - 2, y + 3, 5, 2, m[1]); R.rect(x - 2, y - 1, 2, 2, OUT); R.rect(x + 1, y - 1, 2, 2, OUT); } }
+  } else if (open) { // 종탑: 하늘이 트이고 큰 종이 걸려 있다
     R.rect(0, 60, w, 16, dk); R.rect(0, 60, w, 2, hi); R.rect(0, 74, w, 3, OUT); R.rect(0, 330, w, 10, lt); R.rect(0, 330, w, 1, hi); for (let x = 6; x < w; x += 18) { R.rect(x, 340, 7, 60, base); R.rect(x + 5, 340, 2, 60, lt); }
     const bx = Math.round(w / 2), by = 110; R.rect(bx - 2, 76, 5, 34, M.wood[1]); R.poly([bx - 20, by + 8, bx - 12, by - 4, bx + 12, by - 4, bx + 20, by + 8, bx + 28, by + 62, bx + 40, by + 80, bx - 40, by + 80, bx - 28, by + 62], (x, y) => { const u = (x - bx) / 34; return y > by + 62 && y < by + 66 ? M.bell[0] : u > 0.35 ? M.bell[2] : u < -0.35 ? M.bell[0] : dith(x, y) < 0.8 ? M.bell[1] : M.bell[0]; }); R.ell(bx, by + 84, 7, 7, M.bell);
   }
@@ -57,6 +74,7 @@ function floorLayer(def, w, seed) {
   for (let y = GROUND; y < ROOM_H; y++) for (let x = 0; x < w; x++) { const d = y - GROUND, row = d < 14 ? 0 : 1 + Math.floor((d - 14) / 15), bw = row ? 30 : 38, off = row * 17, bx = Math.floor((x + off) / bw), v = Math.sin(bx * 91.7 + row * 47.3 + seed) * 43758.5, q = v - Math.floor(v), e = (x + off) % bw === 0 || (row && (d - 14) % 15 === 0) || d === 13; let c = q > 0.6 ? S[3] : S[2]; if (d < 2) c = q > 0.5 ? S[5] : S[4]; else if (d < 3) c = S[4]; if (e && d > 1) c = S[0]; if (d > 16 && (d - 16) / 34 > dith(x, y)) c = S[0]; R.buf[y * w + x] = c; }
   for (let i = 0; i < w / 14; i++) { const x = rnd() * w, r = 1 + rnd() * 2.6; R.ell(x, GROUND - r * 0.4, r * 1.4, r, [S[1], S[2], S[4]]); }
   for (const [x, y, pw] of def.plats) { R.rect(x, y, pw, 9, S[3]); R.rect(x, y, pw, 2, S[5]); R.rect(x, y + 8, pw, 1, S[0]); for (let i = 0; i < pw; i += 18) R.rect(x + i, y + 2, 1, 6, S[1]); for (const bx of [x + 6, x + pw - 12]) R.poly([bx, y + 9, bx + 7, y + 9, bx + 5, y + 22, bx + 2, y + 27], S[2]); }
+  if (def.open) for (let x = 0; x < w; x += 2) { const h = 1 + rnd() * 5; R.rect(x, GROUND - h, 1, h + 1, hex(rnd() < 0.5 ? '#1f4a48' : '#35706a')); }
   const candles = (x, y, n) => { for (let i = 0; i < n; i++) { const h = 3 + Math.floor(rnd() * 8), cx = Math.round(x + i * 4 - n * 2 + rnd() * 2); R.rect(cx, y - h, 2, h, M.ivory[1]); R.rect(cx + 1, y - h, 1, h, M.ivory[2]); cand.push([cx + 1, y - h - 1]); } };
   if (def.id !== 'camp') { for (let x = 60; x < w - 40; x += 120 + rnd() * 70) if (!def.boss || Math.abs(x - w / 2) > 80) candles(x, GROUND, 2 + Math.floor(rnd() * 3)); for (const p of def.plats) candles(p[0] + p[2] - 12, p[1], 2); }
   if (def.camp) { const x = w / 2; for (let i = 0; i < 9; i++) R.ell(x - 16 + i * 4, GROUND - 1, 3, 2.4, [S[1], S[3], S[5]]); R.limb(x - 11, GROUND - 2, 1.8, x + 6, GROUND - 8, 1.6, M.wood); R.limb(x + 11, GROUND - 2, 1.8, x - 6, GROUND - 8, 1.6, M.wood); R.limb(x + 60, GROUND, 0.9, x + 64, GROUND - 34, 0.7, M.steel); R.rect(x + 57, GROUND - 26, 14, 2, M.gold[1]); R.poly([x - 80, GROUND, x - 76, GROUND - 34, x - 66, GROUND - 40, x - 56, GROUND - 34, x - 52, GROUND], (a, b) => (a > x - 58 ? S[4] : S[2])); }
@@ -74,7 +92,7 @@ class Room {
     const d = ROOMS[i]; this.i = i; this.def = d; this.w = d.w; this.seed = 11 + i * 37; this.plats = d.plats.map(p => ({ x: p[0], y: p[1], w: p[2] }));
     this.sky = skyLayer(TH[d.id], Math.round(d.w * 0.35 + 640), this.seed); const wl = wallLayer(d, Math.round(d.w * 0.7 + 260), this.seed); this.wall = wl.cv; this.win = wl.lights;
     const fl = floorLayer(d, d.w, this.seed); this.floor = fl.cv; this.fctx = fl.ctx; this.cand = fl.cand; this.fore = foreLayer(Math.round(d.w * 1.4), this.seed); this.stains = 0; this.dark = 0;
-    this.shaft = this.mkShaft(d.id === 'altar' ? '#c25a8a' : d.id === 'library' ? '#9d86d8' : '#8fb0ff');
+    this.shaft = this.mkShaft(d.id === 'altar' ? '#c25a8a' : d.id === 'library' ? '#9d86d8' : d.open ? '#9ae0d8' : '#8fb0ff');
   }
   mkShaft(col) { const w = 150, h = 250, cv = mkCanvas(w, h), c = cv.getContext('2d'); c.fillStyle = col; for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const u = (x - y * 0.36 - 8) / 46; if (u > 0 && u < 1 && (1 - y / h) * 0.3 * Math.sin(u * 3.14) > dith(x, y) * 0.55) c.fillRect(x, y, 1, 1); } return cv; }
   stain(x, y, r) { if (this.stains++ > 900) return; this.fctx.fillStyle = Math.random() < 0.5 ? '#78102f' : '#4a0c22'; this.fctx.fillRect(Math.round(x), Math.round(y), r + 1, 1); }
