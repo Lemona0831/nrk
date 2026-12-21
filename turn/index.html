@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>나락의 심연 턴제판</title>
+<meta name="claude:search" content="나락의 심연 턴제판: 픽셀 인물이 입체 예배당에서 싸우는 턴제 전투 시제품. 마검사, 파수꾼, 원소술사가 적의 약점을 찾아 방패를 깎고 붕괴시킨다. 광신도 무리와 검은 수도원장, 두 번의 싸움. 키보드와 터치로 조작한다.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08070d">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-mode="title">
+<main id="stage">
+  <canvas id="cv" aria-label="전투 장면"></canvas>
+  <div id="order" aria-label="차례"></div>
+  <div id="tags"></div><div id="nums" aria-hidden="true"></div>
+  <p id="say" role="status"></p>
+</main>
+<div id="panel">
+  <div id="cmd" hidden>
+    <div id="head"><b id="who"></b><button id="less" type="button" aria-label="유산 덜 싣기">−</button><span id="bn"></span><button id="more" type="button" aria-label="유산 더 싣기">+</button><button id="back" type="button" hidden>뒤로</button></div>
+    <div id="menu"></div>
+    <p id="desc"></p>
+  </div>
+  <div id="party"></div>
+</div>
+<section class="screen" id="title">
+  <h1>나락의 심연</h1>
+  <p>적의 약점을 찾아 방패를 깎으면 붕괴합니다.<br>모아 둔 유산을 그 순간에 몰아 실으세요.</p>
+  <button id="start" type="button">싸우기</button>
+  <button id="mute" type="button" class="quiet">소리 끄기</button>
+  <p class="keys">방향키로 고르고 Enter로 정합니다. Q E로 유산을 싣고 Esc로 돌아갑니다.</p>
+</section>
+<section class="screen" id="over" hidden><h2 id="overt"></h2><p id="overs"></p><button id="again" type="button"></button></section>
+<section class="screen" id="nogl" hidden><h2>장면을 그릴 수 없습니다</h2><p>이 브라우저에서 WebGL이 꺼져 있습니다. 다른 브라우저로 열어 주세요.</p></section>
+<script src="vendor/three.min.js"></script>
+<script src="js/10-rules.js"></script>
+<script src="js/11-pixel.js"></script>
+<script src="js/12-rig.js"></script>
+<script src="js/20-cast.js"></script>
+<script src="js/30-stage.js"></script>
+<script src="js/40-fx.js"></script>
+<script src="js/50-battle.js"></script>
+</body>
+</html>

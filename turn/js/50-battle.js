@@ -1,0 +1,103 @@
+/* 전투 화면: 규칙이 돌려준 일을 차례로 보여 주고, 내 차례의 선택을 받는다 */
+'use strict';
+const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+const FACES = {}, ICONS = {}, HX = [[3.6, 1.9], [5.8, 0.2], [7.7, -1.5]], HERO_AT = { blade: 0, warden: 1, elem: 2 };
+const FX3 = { 1: [[-4.2, 0]], 3: [[-7.9, -1.5], [-6, 0.2], [-3.9, 1.9]] };
+const pic = k => { const i = el('img', 'ti'); i.src = ICONS[k]; i.alt = TYPES[k]; return i; };
+const G = {
+  b: null, acts: new Map(), fast: 0, pickR: null, seed: 0, i: 0, mode: 'title',
+  async init() {
+    for (const k of ['blade', 'warden', 'elem', 'zealot', 'shield', 'priest', 'abbot']) FACES[k] = face(k); for (const k in TYPES) ICONS[k] = icon(k);
+    try { Stage.init($('cv')); } catch (e) { $('nogl').hidden = false; $('title').hidden = true; throw e; }
+    const fit = () => { const r = $('stage').getBoundingClientRect(); Stage.resize(r.width, r.height); }; new ResizeObserver(fit).observe($('stage')); fit();
+    this.setup(0); this.show('title'); let last = performance.now(), slow = 16, next = last + 4000; const loop = n => { const raw = n - last, dt = Math.min(0.05, raw / 1000); last = n; slow = !this.hold && raw < 400 ? slow * 0.97 + raw * 0.03 : slow; if (slow > 27 && Stage.q > 0.5 && n > next) { Stage.q -= 0.17; next = n + 2500; slow = 16; fit(); } /* 버거운 기기는 해상도를 낮춘다 */ if (!this.hold) { Stage.update(dt); this.tags(); Stage.draw(); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+    $('start').onclick = () => { Sound.start(); this.begin(0); }; $('again').onclick = () => { Sound.start(); this.begin(this.nextI); }; $('mute').onclick = () => { Sound.mute(!Sound.muted); $('mute').textContent = Sound.muted ? '소리 켜기' : '소리 끄기'; }; addEventListener('keydown', e => this.key(e)); if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  },
+  wait(s) { if (this.fast) return Promise.resolve(); return new Promise(r => { const t = Stage.time + s, f = () => (Stage.time >= t ? r() : setTimeout(f, 8)); f(); }); },
+  setup(i, heroes) {
+    for (const a of [...Stage.actors]) a.remove(); this.acts.clear(); $('tags').innerHTML = ''; this.i = i; this.b = new Battle(i, this.seed || (Math.random() * 1e9) | 0, heroes); Stage.red = 0; const n = this.b.foes.length;
+    this.b.heroes.forEach(u => { const [x, z] = HX[HERO_AT[u.id]]; this.acts.set(u, new Actor(u, x, z)); }); this.b.foes.forEach((u, k) => { const [x, z] = FX3[n][k]; const a = new Actor(u, x, z); this.acts.set(u, a); a.tag = this.mkTag(u); }); this.party();
+  },
+  async begin(i, heroes) {
+    this.show(''); this.run = (this.run || 0) + 1; const run = this.run; this.mode = 'play'; this.setup(i, heroes); document.body.dataset.mode = 'play'; Sound.bgm(i ? 'ch1_boss' : 'ch2_boss'); Sound.play('door', 0.6);
+    if (!this.fast) { for (const [u, a] of this.acts) { a.x += u.side === 'hero' ? 7 : -7; a.spd = 9; if (u.side === 'hero') a.set('run'); } this.say(FIGHTS[i].n, 'big', 1600); await this.wait(1.3); for (const a of this.acts.values()) { a.spd = 13; a.rest(); } }
+    const b = this.b; while (!b.over && run === this.run) {
+      const ev = [], u = b.advance(ev); for (const e of ev) if (e.k === 'rise') this.acts.get(e.t).rest(); this.foeState(); this.party(); if (!u) break; this.order(u); this.cur = u;
+      if (u.side === 'foe') { await this.wait(0.25); await this.foe(b.foeAct(u)); } else { this.acts.get(u).rest(); const c = await this.choose(u); if (run !== this.run) return; await this.hero(b.act(u, c.id, c.t, c.boost)); }
+      this.foeState(); this.party(); await this.wait(0.2);
+    }
+    if (run === this.run) await this.end();
+  },
+  async end() {
+    const win = this.b.over === 'win'; this.menu(null); await this.wait(0.7); if (win) { for (const h of this.b.live('hero')) { const a = this.acts.get(h); a.set('cast', { type: 'heal' }); } Sound.play('gain', 0.8); this.say('승리', 'big', 1500); await this.wait(1.5); }
+    if (win && this.i === 0) { for (const h of this.b.heroes) { h.hp = h.hpMax; h.leg = 1; h.dead = false; } this.say('숨을 고르고 더 깊이 내려갑니다', '', 1600); await this.wait(1.4); return this.begin(1, this.b.heroes); }
+    this.mode = 'over'; this.nextI = win ? 0 : this.i; Sound.bgm(win ? 'finished' : ''); $('overt').textContent = win ? '수도원장이 쓰러졌습니다' : '쓰러졌습니다'; $('overs').textContent = win ? `${this.b.round}라운드 만에 이겼습니다.` : '약점으로 방패를 깎아 붕괴시키고, 그때 유산을 몰아 실어 보세요.'; $('again').textContent = win ? '처음부터 다시' : '이 싸움 다시'; this.show('over');
+  },
+  show(id) { for (const e of document.querySelectorAll('.screen')) e.hidden = e.id !== id; document.body.dataset.mode = id || 'play'; if (id) setTimeout(() => { const b = $(id).querySelector('button'); if (b) b.focus({ preventScroll: true }); }, 50); },
+  say(t, c = '', ms = 900) { const e = $('say'); e.textContent = t; e.className = c; void e.offsetWidth; e.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => e.classList.remove('on'), ms); },
+  num(a, n, c) { if (this.fast) return; const [x, y] = Stage.project(a.x + (Math.random() - 0.5) * 0.5, a.tall * 0.8, a.z), e = el('b', 'num ' + c, n); e.style.left = x + 'px'; e.style.top = Math.max(84, y) + 'px'; $('nums').append(e); setTimeout(() => e.remove(), 1000); },
+  /* ---- 위쪽 차례 ---- */
+  order(u) { const box = $('order'), [now, next] = this.b.upcoming(); box.innerHTML = ''; const add = (v, c) => { const d = el('span', `o ${v.side === 'foe' ? 'foe' : 'ally'} ${c}`), i = el('img'); i.src = FACES[v.id]; i.alt = v.n; d.append(i); box.append(d); }; add(u, 'now'); now.forEach(v => add(v, '')); if (next.length) box.append(el('i', 'sep')); next.slice(0, Stage.wide < 1 ? 3 : 7).forEach(v => add(v, 'nx')); },
+  /* ---- 동료 ---- */
+  party() { const box = $('party'); if (box.children.length !== 3) { box.innerHTML = ''; for (const h of this.b.heroes) { const d = el('div', 'hero'); d.append(el('b', 'hn', h.n), el('span', 'hv'), el('span', 'bar'), el('span', 'leg')); d.children[2].append(el('i')); box.append(d); } } this.b.heroes.forEach((h, i) => { const d = box.children[i]; d.className = `hero${this.cur === h && this.mode === 'play' ? ' on' : ''}${h.dead ? ' dead' : h.hp < h.hpMax * 0.35 ? ' low' : ''}`; d.children[1].textContent = `${h.hp}/${h.hpMax}`; d.children[2].firstChild.style.width = h.hp / h.hpMax * 100 + '%'; this.pips(d.children[3], h.leg, this.sel && this.sel.u === h ? this.cost() : 0); }); },
+  pips(e, n, use = 0) { e.innerHTML = ''; e.setAttribute('aria-label', `유산 ${n}`); for (let i = 0; i < RULE.legMax; i++) e.append(el('i', i < n - use ? 'f' : i < n ? 'u' : '')); },
+  /* ---- 적 위의 표시 ---- */
+  mkTag(u) { const d = el('button', 'tag'); d.type = 'button'; const top = el('span', 'tn'), n = el('b', '', u.n), w = el('em'); top.append(n, w); const r = el('span', 'tr'), s = el('span', 'sh', u.sh), k = el('span', 'wk'); r.append(s, k); const h = el('span', 'bar'); h.append(el('i')); d.append(top, h, r); d.onclick = () => this.target(u); d.onmouseenter = () => { if (this.sel && this.sel.pick && !u.dead) { this.sel.t = u; this.mark(); } }; $('tags').append(d); return d; },
+  foeState() { for (const f of this.b.foes) { const a = this.acts.get(f), d = a.tag; if (!d) continue; d.hidden = !!f.dead; const m = this.b.move(f), hot = !f.broken && MOVE[m].mul >= 1.5; if (a.ready !== hot) { a.ready = hot; if (!f.dead && !f.broken) a.rest(); } if (f.broken && a.p.s !== 'broken' && !f.dead) a.rest(); d.classList.toggle('broken', !!f.broken); d.querySelector('em').textContent = f.broken ? '붕괴' : hot ? `${MOVE[m].all ? '전체 ' : ''}큰 공격 준비` : ''; d.querySelector('.bar i').style.width = f.hp / f.hpMax * 100 + '%'; d.querySelector('.sh').textContent = f.broken ? '0' : f.sh; const k = d.querySelector('.wk'), key = f.seen.join(); if (k.dataset.k !== key) { k.dataset.k = key; k.innerHTML = ''; for (const t of f.weak) { if (f.seen.includes(t)) k.append(pic(t)); else k.append(el('span', 'q', '?')); } } } },
+  tags() { for (const [u, a] of this.acts) if (a.tag && !u.dead) { const w = a.tag.offsetWidth, n = this.b.foes.length, i = this.b.foes.indexOf(u); let [x, y] = Stage.project(a.x, -0.12, a.z); x = clamp(x - w / 2, 4, Stage.w - w - 4); if (Stage.slot === 'low') { x = Stage.w / n * (i + 0.5) - w / 2; y = Stage.h - 74; } else if (Stage.slot) { x = 10 + i * (w + 4); y = 46; } a.tag.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; } if (this.sel && this.sel.pick && SKILLS[this.sel.id].ally) this.mark(); },
+  /* ---- 내 차례 ---- */
+  cost() { return this.sel ? SKILLS[this.sel.id].cost + this.sel.boost : 0; },
+  choose(u) { return new Promise(r => { this.pickR = r; this.sel = { u, id: u.skills[0], boost: 0, pick: false, t: null }; const a = this.acts.get(u); a.out = 1; a.goal = a.hx - 0.7; if (!this.fast) Stage.zoom = null; Sound.play('ui', 0.3); this.menu(u); if (this.auto) this.auto(u); }); },
+  menu(u) {
+    const m = $('menu'); m.innerHTML = ''; if (!u) { this.sel = null; $('desc').textContent = ''; $('cmd').hidden = true; this.party(); return; } $('cmd').hidden = false; $('who').textContent = u.n;
+    for (const id of u.skills) { const S = SKILLS[id], e = el('button', 'sk'); e.type = 'button'; e.dataset.id = id; if (S.type) e.append(pic(S.type)); else e.append(el('i', 'ti no')); e.append(el('b', '', S.n)); const c = el('span', 'cost'); for (let i = 0; i < S.cost; i++) c.append(el('i', 'f')); if (S.cost) c.setAttribute('aria-label', `유산 ${S.cost}`); e.append(c); e.disabled = !this.b.can(u, id); e.onclick = () => { this.pick(id); this.go(); }; e.onmouseenter = () => { if (!this.sel.pick && !document.body.classList.contains('touch')) this.pick(id); }; m.append(e); } this.pick(u.skills[0]);
+  },
+  pick(id) { const s = this.sel; if (!s || !this.b.can(s.u, id)) return; if (s.id !== id) s.boost = Math.min(s.boost, this.b.boostMax(s.u, id)); s.id = id; s.pick = false; this.mark(); },
+  boost(d) { const s = this.sel; if (!s) return; const n = clamp(s.boost + d, 0, this.b.boostMax(s.u, s.id)); if (n === s.boost) { if (d > 0) Sound.play('empty', 0.4); return; } s.boost = n; Sound.play(d > 0 ? 'buff' : 'ui', 0.5, 1 + n * 0.12); if (d > 0) { const a = this.acts.get(s.u); Fx.ring(a, 'sword', 3 + n, 0.35); Stage.burst(a.x, 0.2, a.z, 14, COL.sword, { v: 1.5, dy: 5, g: -3 }); } this.mark(); },
+  mark() { // 고른 기술 · 실은 유산 · 겨눈 이를 화면에 맞춘다
+    const s = this.sel; if (!s) return; const S = SKILLS[s.id], mx = this.b.boostMax(s.u, s.id); for (const e of $('menu').children) { e.classList.toggle('on', e.dataset.id === s.id); } $('desc').textContent = s.pick ? (S.ally ? '누구를 도울지 고릅니다.' : S.all ? '모든 적을 칩니다. 한 번 더 고르면 씁니다.' : '칠 적을 고릅니다.') : S.d; $('less').disabled = !s.boost; $('more').disabled = s.boost >= mx; $('bn').textContent = mx || s.boost ? `유산 싣기 ${s.boost}` : '유산 싣기'; $('back').hidden = !s.pick;
+    for (const f of this.b.foes) { const d = this.acts.get(f).tag; this.acts.get(f).aim = s.pick && !S.ally && (S.all || s.t === f); d.classList.toggle('aim', this.acts.get(f).aim); d.classList.toggle('can', s.pick && !S.ally); d.classList.toggle('hitweak', !!S.type && f.seen.includes(S.type) && f.weak.includes(S.type) && !f.broken); }
+    this.b.heroes.forEach((h, i) => { const d = $('party').children[i]; this.acts.get(h).aim = !!(s.pick && S.ally === 'one' && s.t === h); d.classList.toggle('aim', this.acts.get(h).aim); d.onclick = () => { if (this.sel && this.sel.pick && SKILLS[this.sel.id].ally === 'one' && !h.dead) this.target(h); }; }); if (!s.pick) this.party();
+  },
+  go() { const s = this.sel; if (!s) return; const S = SKILLS[s.id]; if (!this.b.can(s.u, s.id, s.boost)) return; if (S.ally && S.ally !== 'one') return this.done(null); if (s.pick) return this.target(s.t); s.pick = true; const L = this.cands(); s.t = S.ally ? L.slice().sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0] : L.includes(this.lastT) ? this.lastT : L[0]; Sound.play('ui', 0.4, 1.2); this.mark(); if (L.length === 1 && !S.ally) this.target(L[0]); },
+  cands() { return this.b.live(SKILLS[this.sel.id].ally ? 'hero' : 'foe'); },
+  target(u) { const s = this.sel; if (!s) return; if (!s.pick) { if (u.side !== 'foe') return; if (SKILLS[s.id].ally) return; s.pick = true; } if (!this.cands().includes(u)) return; if (u.side === 'foe') this.lastT = u; this.done(u); },
+  done(t) { const s = this.sel, r = this.pickR; if (!r) return; this.pickR = null; const a = this.acts.get(s.u); a.out = 0; $('back').hidden = true; for (const v of this.acts.values()) v.aim = false; for (const d of $('tags').children) d.classList.remove('aim', 'can', 'hitweak'); this.menu(null); Sound.play('pick', 0.25, 1.4); r({ id: s.id, t, boost: s.boost }); },
+  back() { if (this.sel && this.sel.pick) { this.sel.pick = false; Sound.play('ui', 0.3, 0.8); this.mark(); } },
+  key(e) {
+    if (this.mode !== 'play' || !this.sel || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code, s = this.sel, up = k === 'ArrowUp' || k === 'KeyW', dn = k === 'ArrowDown' || k === 'KeyS', lf = k === 'ArrowLeft' || k === 'KeyA', rt = k === 'ArrowRight' || k === 'KeyD', ok = k === 'Enter' || k === 'Space', no = k === 'Escape' || k === 'Backspace';
+    if (!(up || dn || lf || rt || ok || no || k === 'KeyQ' || k === 'KeyE')) return; e.preventDefault(); if (e.repeat && ok) return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (ok) return this.go(); if (no) return this.back(); if (k === 'KeyQ') return this.boost(-1); if (k === 'KeyE') return this.boost(1);
+    if (s.pick) { const L = this.cands(); if (SKILLS[s.id].all) return; const o = L.slice().sort((a, b) => this.acts.get(a).x - this.acts.get(b).x || this.acts.get(a).z - this.acts.get(b).z); s.t = o[(o.indexOf(s.t) + (rt || dn ? 1 : -1) + o.length) % o.length]; Sound.play('ui', 0.3); this.mark(); return; }
+    if (lf || rt) return this.boost(rt ? 1 : -1); const l = s.u.skills.filter(id => this.b.can(s.u, id)); this.pick(l[(l.indexOf(s.id) + (dn ? 1 : -1) + l.length) % l.length]); Sound.play('ui', 0.25);
+  },
+  /* ---- 보여 주기 ---- */
+  hitFx(e, id) {
+    const a = this.acts.get(e.t), big = e.was || e.brk || e.n > 40; a.p.flash = 0.08; a.sx = e.dead ? 0.3 : 0.16; a.set(e.dead || !e.t.broken ? 'hurt' : 'broken'); Fx.spark(a, e.type, big ? 36 : 20, big); Sound.play(big ? 'hitbig' : e.type === 'blunt' ? 'blunt' : 'hit', 0.8); Stage.shake = Math.max(Stage.shake, big ? 0.75 : 0.4); this.num(a, e.n, e.was ? 'gold' : e.weak ? 'weak' : ''); if (e.found) this.say(`약점 발견: ${TYPES[e.type]}`, '', 1000);
+    if (e.brk) { Stage.slow = 0.55; Stage.dof.uniforms.white.value = 0.55; Stage.shake = 1; Fx.ring(a, 'blunt', 9, 0.6); const [x, y, z] = a.mid(); Stage.burst(x, y, z, 60, COL.blunt, { v: 10, d: 0.9 }); Sound.play('brk', 1); this.say(e.cut ? '붕괴! 큰 공격이 끊겼습니다' : '붕괴!', 'brk', 1300); }
+    if (e.rage) { Stage.red = 1; a.p.rage = 1; Stage.dof.uniforms.white.value = 0.5; this.say('수도원장의 후광이 붉게 물듭니다', '', 1700); } if (e.dead) { a.gone = 1; const [x, y, z] = a.mid(); Stage.burst(x, y, z, 50, COL.blunt, { v: 4, dy: 3, g: -2, d: 1.3, r: a.tall * 0.4 }); Sound.play('kill', 0.9); if (e.t.boss) { Stage.slow = 1.2; Stage.dof.uniforms.white.value = 1; Stage.red = 0; } }
+    this.foeState();
+  },
+  async hero(ev) {
+    const { u, id, t, boost } = ev[0], S = SKILLS[id], a = this.acts.get(u), hits = ev.filter(e => e.k === 'hit'), end = () => { a.goal = a.hx; };
+    if (boost) { Fx.ring(a, 'sword', 4 + boost * 1.5, 0.45); Stage.burst(a.x, 0.3, a.z, 18 + boost * 14, COL.sword, { v: 2, dy: 6, g: -3, d: 0.8 }); Sound.play('gain', 0.7, 0.9 + boost * 0.12); Stage.flash(a.x, 1.5, a.z, '#7df3ff', 60 + boost * 30, 0.5); await this.wait(0.3); } if (id !== u.skills[0]) this.say(S.n, 'name', 900);
+    if (S.guard || S.wall) { a.set('guard'); Sound.play('guard', 0.7); for (const e of ev) if (e.k === 'guard') { const h = this.acts.get(e.t); Fx.ring(h, 'sword', 4, 0.5); } if (S.wall) Stage.flash(a.x, 2, a.z, '#7df3ff', 100, 0.7); await this.wait(0.55); end(); await this.wait(0.1); a.rest(); return; }
+    if (S.heal) { a.set('cast', { type: 'heal' }); Sound.play('heal', 0.9); await this.wait(0.35); const e = ev.find(v => v.k === 'heal'), h = this.acts.get(t); Stage.burst(h.x, 0.4, h.z, 40, COL.heal, { v: 1.6, dy: 4, g: -2, d: 1.1, r: 1 }); Stage.flash(h.x, 1.5, h.z, '#9dffb0', 90, 0.7); this.num(h, e.n, 'heal'); this.party(); await this.wait(0.6); end(); a.rest(); return; }
+    if (u.id === 'elem') { // 제자리에서 주문
+      a.set('cast', { type: S.type }); Sound.play('arcane', 0.6); Stage.burst(a.x - 0.8, 3, a.z, 24, COL[S.type], { v: 2.5, g: 0 }); const c = this.acts.get(t || this.b.foes[1] || this.b.foes[0]); Stage.zoom = { x: S.all ? -3 : c.x, k: S.all ? 0.92 : 0.84, y: 0.2 }; await this.wait(0.4);
+      if (S.all) { hits.forEach(e => Fx.elem(this.acts.get(e.t), S.type)); await this.wait(0.22); hits.forEach(e => this.hitFx(e)); await this.wait(0.5); } else for (const e of hits) { Fx.elem(this.acts.get(e.t), S.type, e.i % 3); await this.wait(S.type === 'ice' ? 0.13 : 0.06); this.hitFx(e); await this.wait(0.17); }
+      await this.wait(0.35); Stage.zoom = null; end(); a.rest(); return;
+    }
+    const f = this.acts.get(t), reach = t.boss ? 3.1 : 2; a.spd = 24; a.out = 1; a.goal = f.x + reach * (Stage.wide < 1 ? 0.8 : 1); const z0 = a.z; a.set('run'); Stage.zoom = { x: f.x + 0.8, k: S.cost > 1 || boost > 1 ? 0.68 : 0.78, y: 0 }; Sound.play('dash', 0.5); const D = Math.abs(a.goal - a.x) / 24; for (let i = 1; i <= 5; i++) { a.z = lerp(z0, 2.3, i / 5); await this.wait(D / 5 + 0.01); }
+    for (const [i, e] of hits.entries()) { const last = i === hits.length - 1 && (S.cost > 1 || hits.length > 2 || boost); if (id === 'b_exec') { Stage.slow = 0.35; } a.set('atk', { n: last || S.cost > 1 ? 'atk2' : `atk${i % 2}`, type: S.type }); await this.wait(u.id === 'blade' ? (last ? 0.25 : 0.19) : 0.24); if (S.type !== 'blunt') { Fx.arc(f, S.type, { dir: -1, big: last || S.cost > 1, rz: [0.5, -0.5, 0][i % 3] }); Sound.play(last ? 'slash2' : 'slash', 0.7); } if (S.type === 'fire') Fx.elem(f, 'fire'); if (id === 'b_exec') { Fx.arc(f, 'dark', { dir: 1, big: 1, rz: 0.7 }); Stage.dof.uniforms.white.value = 0.4; Sound.play('big', 0.8); } this.hitFx(e); await this.wait(hits.length > 1 ? 0.2 : 0.34); }
+    await this.wait(0.15); Stage.zoom = null; a.set('idle'); a.spd = 20; a.out = 0; a.goal = a.hx; const z1 = a.z; for (let i = 1; i <= 5; i++) { a.z = lerp(z1, z0, i / 5); await this.wait(0.06); } a.z = z0; a.spd = 13; a.rest();
+  },
+  async foe(ev) {
+    const { u, m, t } = ev[0], a = this.acts.get(u), M = MOVE[m], hurt = ev.filter(e => e.k === 'hurt'); a.ready = false; if (m === 'ready') { a.ready = true; a.set('ready', { m: 'halo' }); this.say(`${u.n}: 힘을 모읍니다`, 'foe', 1100); Stage.burst(a.x, 0.3, a.z, 30, COL.dark, { v: 2, dy: 5, g: -3, d: 0.9 }); Sound.play('shock', 0.5, 0.6); await this.wait(0.7); return; }
+    if (m !== 'atk') this.say(`${u.n}: ${M.n}`, 'foe', 1000); const big = M.mul >= 1.5;
+    const land = e => { const h = this.acts.get(e.t); h.p.flash = 0.08; h.p.flashC = hex('#ff8a9a'); h.sx = 0.18; if (e.soft) { Sound.play('guard', 0.8); Fx.ring(h, 'sword', 3.4, 0.3); } h.set(e.dead ? 'down' : e.soft && e.t.guard ? 'guard' : 'hurt'); const [x, y, z] = h.mid(); Stage.burst(x, y, z, big ? 30 : 16, COL.dark, { v: 6 }); Sound.play('blunt', 0.9); this.num(h, e.n, 'red'); Stage.shake = Math.max(Stage.shake, big ? 0.9 : 0.5); if (e.dead) this.say(`${e.t.n}, 쓰러집니다`, 'foe', 1200); };
+    if (M.all) { a.set('atk', { m: 'halo' }); Stage.zoom = { x: 1.5, k: 0.94, y: 0.2 }; Sound.play('arcane', 0.7, 0.7); await this.wait(0.32); if (m === 'doom') { Stage.dof.uniforms.white.value = 0.8; Fx.ring(a, 'dark', 16, 0.8); } else Fx.ring(a, 'fire', 9, 0.6); for (const e of hurt) { Fx.elem(this.acts.get(e.t), 'fire'); await this.wait(0.08); land(e); } this.party(); await this.wait(0.65); }
+    else { const h = this.acts.get(t); a.spd = 22; a.goal = h.x - (u.boss ? 3 : 1.9); const z0 = a.z; Stage.zoom = { x: h.x - 0.8, k: big ? 0.74 : 0.84, y: 0 }; const D = Math.abs(a.goal - a.x) / 22; for (let i = 1; i <= 5; i++) { a.z = lerp(z0, h.z + 0.3, i / 5); await this.wait(D / 5 + 0.01); } a.set('atk', { m: 'sweep' }); await this.wait(0.32); Fx.arc(h, big ? 'dark' : 'fire', { dir: 1, big }); Sound.play(big ? 'big' : 'slash2', 0.7); land(hurt[0]); this.party(); await this.wait(0.45); a.goal = a.hx; Stage.zoom = null; for (let i = 1; i <= 5; i++) { a.z = lerp(a.z, z0, i / 5); await this.wait(0.06); } a.spd = 13; }
+    Stage.zoom = null; await this.wait(0.1); a.rest(); for (const e of hurt) this.acts.get(e.t).rest();
+  },
+};
+$('more').onclick = () => G.boost(1); $('less').onclick = () => G.boost(-1); $('back').onclick = () => G.back(); G.init();
