@@ -1,6 +1,6 @@
 /* 마검사: 조작, 연속 베기, 대시와 간파, 유산 기술, 처형 */
 'use strict';
-const HERO = { hp: 100, run: 138, jump: 300, grav: 820, dash: 330, dashT: 0.2, dashCd: 0.42, see: 0.16, legacy: 3, start: 1, hitsPer: 5, flasks: 2, heal: 40, skill: 32, exec: 60 };
+const HERO = { hp: 100, run: 138, jump: 384, grav: 1000, fall: 1.25, cut: 2.4, dash: 330, dashT: 0.2, dashCd: 0.42, see: 0.16, legacy: 3, start: 1, hitsPer: 5, flasks: 2, heal: 40, skill: 32, exec: 60 };
 const COMBO = [
   { n: 'atk0', hit: 0.07, len: 0.27, dmg: 9, brk: 9, reach: 44, push: 70, step: 110, arc: 'a0' },
   { n: 'atk1', hit: 0.065, len: 0.27, dmg: 9, brk: 9, reach: 44, push: 70, step: 110, arc: 'a1' },
@@ -42,17 +42,17 @@ class Hero {
   gain(n = 1) { if (this.leg < this.maxLeg) { this.leg = Math.min(this.maxLeg, this.leg + n); Sound.play('gain', 0.5); Fx.embers(this.x, this.y - 22, 8, 'soul', 14); } }
   strike(box, dmg, brk, push, o = {}) { let any = 0; for (const f of Game.foes) if (!f.dead && !(o.once && o.once.has(f)) && f.touch(box)) { if (o.once) o.once.add(f); if (f.hurt(dmg * (this.surge > 0 && o.blade ? 1.5 : 1), brk * (this.has('heavy') ? 1.5 : 1), this.dir * push, o)) { any++; if (o.blade && this.has('ignite')) f.burn = 3; } } return any; }
   update(dt) {
-    const I = Input.held; this.t += dt; this.dashCd -= dt; this.inv -= dt; this.hurtFx -= dt; this.comboT -= dt; this.surge -= dt; this.coyote = this.ground ? 0.09 : this.coyote - dt; if (this.comboT <= 0 && this.s !== 'atk') this.combo = 0;
+    const I = Input.held; this.t += dt * (this.s === 'atk' ? Tune.cut : 1); this.dashCd -= dt; this.inv -= dt; this.hurtFx -= dt; this.comboT -= dt; this.surge -= dt; this.coyote = this.ground ? 0.09 : this.coyote - dt; if (this.comboT <= 0 && this.s !== 'atk') this.combo = 0;
     if (this.ground || this.dashCd <= -0.3) { if (this.dashCd <= 0) this.dashes = this.has('twice') ? 2 : 1; }
     const want = (I.r ? 1 : 0) - (I.l ? 1 : 0), alive = this.s !== 'dead';
     if (alive && this.s !== 'hurt' && this.s !== 'exec') { // 대시는 거의 모든 동작을 끊는다
-      if (this.dashes > 0 && (this.s !== 'dash' || this.t > 0.1) && Input.take('dash')) { if (want) this.dir = want; this.set('dash'); this.dashes--; this.dashCd = HERO.dashCd; this.vy = 0; Fx.puff(this.x, this.y, 7, -this.dir); Sound.play('miss', 0.6, 1.2); this.inv = Math.max(this.inv, HERO.dashT + 0.04); }
+      if (this.dashes > 0 && (this.s !== 'dash' || this.t > 0.1) && Input.take('dash')) { if (want) this.dir = want; this.set('dash'); this.dashes--; this.dashCd = HERO.dashCd; this.vy = 0; Fx.puff(this.x, this.y, 7, -this.dir); Sound.play('dash', 0.6); this.inv = Math.max(this.inv, HERO.dashT + 0.04); }
     }
     if (!this.busy()) {
-      if (want) this.dir = want; const tgt = want * HERO.run; this.vx += clamp(tgt - this.vx, -1500 * dt, 1500 * dt);
-      if (this.coyote > 0 && Input.buf.jump > 0) { Input.take('jump'); if (I.d && this.y < GROUND - 2) { this.y += 3; this.drop = 0.18; this.ground = false; } else { this.vy = -HERO.jump; Fx.puff(this.x, this.y, 5); } this.ground = false; this.coyote = 0; }
+      if (want) this.dir = want; const tgt = want * HERO.run * Tune.run; this.vx += clamp(tgt - this.vx, -1500 * dt, 1500 * dt);
+      if (this.coyote > 0 && Input.buf.jump > 0) { Input.take('jump'); if (I.d && this.y < GROUND - 2) { this.y += 3; this.drop = 0.18; this.ground = false; } else { this.vy = -HERO.jump * Math.sqrt(Tune.jump); Fx.puff(this.x, this.y, 5); Sound.play('jump', 0.35); } this.ground = false; this.coyote = 0; }
       if (Input.take('atk')) this.attack(want); else if (Input.take('skill')) this.cast(want); else if (this.ground && Input.buf.heal > 0) { Input.take('heal'); if (this.flasks > 0 && this.hp < this.maxhp) { this.flasks--; this.set('heal'); Sound.play('buff', 0.6); } }
-      if (!this.busy()) { const s = !this.ground ? (this.vy < 0 ? 'jump' : 'fall') : Math.abs(this.vx) > 12 ? 'run' : 'idle'; if (s !== this.s) this.set(s); if (s === 'run') { const p = this.walk; this.walk += dt; if (Math.floor(p * 4.8) !== Math.floor(this.walk * 4.8)) Fx.puff(this.x - this.dir * 5, this.y, 1, -this.dir, 0.6); } }
+      if (!this.busy()) { const s = !this.ground ? (this.vy < 0 ? 'jump' : 'fall') : Math.abs(this.vx) > 12 ? 'run' : 'idle'; if (s !== this.s) this.set(s); if (s === 'run') { const p = this.walk; this.walk += dt; if (Math.floor(p * 4.8) !== Math.floor(this.walk * 4.8)) { Fx.puff(this.x - this.dir * 5, this.y, 1, -this.dir, 0.6); Sound.play('step', 0.28); } } }
     } else if (this.s === 'dash') {
       this.vx = this.dir * HERO.dash * (this.t < 0.14 ? 1 : 0.6); this.vy = 0; if (Math.floor(this.t * 40) !== Math.floor((this.t - dt) * 40)) Fx.ghost(this.R.cv, this.x, this.y, this.dir, this.seen ? '#ffffff' : '#3b9fd8');
       if (this.has('trail') && this.ground && Math.floor(this.t * 22) !== Math.floor((this.t - dt) * 22)) Game.zones.push({ k: 'fire', x: this.x, y: this.y, t: 0, dur: 1.6, r: 9, next: 0 });
@@ -67,10 +67,10 @@ class Hero {
     this.move(dt); this.tail(dt);
   }
   move(dt) {
-    this.drop = (this.drop || 0) - dt; const py = this.y; if (this.s !== 'dash' && this.s !== 'exec') { let g = HERO.grav; if (this.vy < 0 && !Input.held.jump) g *= 1.9; if (this.s === 'atk' && !this.ground) g *= 0.35; this.vy = Math.min(420, this.vy + g * dt); }
+    this.drop = (this.drop || 0) - dt; const py = this.y; if (this.s !== 'dash' && this.s !== 'exec') { let g = HERO.grav; if (this.vy >= 0) g *= HERO.fall; else if (!Input.held.jump) g *= HERO.cut; if (this.s === 'atk' && !this.ground) g *= 0.35; this.vy = Math.min(420, this.vy + g * dt); }
     this.x = clamp(this.x + this.vx * dt, 14, Game.room.w - 14); this.y += this.vy * dt; const was = this.ground; this.ground = false;
     if (this.y >= GROUND) { this.y = GROUND; this.ground = true; } else if (this.vy >= 0 && this.drop <= 0) for (const p of Game.room.plats) if (this.x > p.x - 4 && this.x < p.x + p.w + 4 && py <= p.y + 0.5 && this.y >= p.y) { this.y = p.y; this.ground = true; }
-    if (this.ground) { if (!was && this.vy > 160) Fx.puff(this.x, this.y, 6); this.vy = 0; this.airAtk = 0; }
+    if (this.ground) { if (!was && this.vy > 160) { Fx.puff(this.x, this.y, 6); Sound.play('land', 0.5); } this.vy = 0; this.airAtk = 0; }
   }
   tail(dt) {
     const a = this.o.anchor, d = this.dir, w = (this.ground ? 60 : 30) + Math.abs(this.vx) * 0.6;
@@ -109,7 +109,7 @@ class Hero {
     }
     if (this.t > 0.5) { this.inv = 0.3; this.set('idle'); }
   }
-  cast(want) { if (this.leg < 1) { Sound.play('miss', 0.4, 0.7); Game.hud.nudge(); return; } this.aim(want, 200); this.leg--; this.set('cast'); Fx.embers(this.x - this.dir * 12, this.y - 26, 12, 'soul', 12); }
+  cast(want) { if (this.leg < 1) { Sound.play('empty', 0.5); Game.hud.nudge(); return; } this.aim(want, 200); this.leg--; this.set('cast'); Fx.embers(this.x - this.dir * 12, this.y - 26, 12, 'soul', 12); }
   release() {
     const d = this.dir; this.vx = d * 150; Fx.quake(5); Fx.white(0.18, '#7df3ff'); Sound.play('arcane', 0.8); Sound.play('big', 0.5); Fx.arc('a2', this.x + d * 18, this.y - 20, d, 'soul', { dur: 0.3 }); Fx.puff(this.x, this.y, 10, -d, 1.4); if (this.has('surge')) this.surge = 3;
     if (this.has('pillar')) for (let i = 0; i < 3; i++) Game.zones.push({ k: 'pillar', mine: 1, x: this.x + d * (46 + i * 42), y: GROUND, t: -0.08 * i, warn: 0.02, dur: 0.55, r: 15, dmg: 22, brk: 18 });

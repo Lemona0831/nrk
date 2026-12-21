@@ -11,7 +11,7 @@ const FOES = {
 };
 class Foe {
   constructor(id, x, o = {}) {
-    Object.assign(this, FOES[id]); this.id = id; this.dmg = Math.round(this.dmg * FOE_DMG); this.maxhp = this.hp; this.brkMax = this.brk; this.brk = 0; this.x = x; this.y = GROUND; this.vx = this.vy = 0; this.dir = x > Game.hero.x ? -1 : 1; this.s = 'spawn'; this.t = 0; this.w0 = Math.random() * 9; this.walk = this.w0; this.cd = 0.3 + Math.random() * 0.9; this.flash = 0; this.burn = 0; this.burnT = 0; this.m = 'slam'; this.dead = 0; this.done = {}; this.seq = 0; this.brkT = 0; this.stag = 0; this.stagT = 0;
+    Object.assign(this, FOES[id]); this.id = id; this.dmg = Math.round(this.dmg * FOE_DMG * Tune.dmg); this.hp = Math.round(this.hp * Tune.hp); this.wind *= Tune.wind; this.maxhp = this.hp; this.brkMax = this.brk; this.brk = 0; this.x = x; this.y = GROUND; this.vx = this.vy = 0; this.dir = x > Game.hero.x ? -1 : 1; this.s = 'spawn'; this.t = 0; this.w0 = Math.random() * 9; this.walk = this.w0; this.cd = 0.3 + Math.random() * 0.9; this.flash = 0; this.burn = 0; this.burnT = 0; this.m = 'slam'; this.dead = 0; this.done = {}; this.seq = 0; this.brkT = 0; this.stag = 0; this.stagT = 0;
     const b = RIGBOX[id]; this.ox = b[2]; this.oy = b[3]; this.R = new Raster(b[0], b[1]); this.lastQ = -1; Fx.burst(x, GROUND - this.h * 0.5, 16, 'gold', 0.5); Fx.ring(x, GROUND - 2, 24, 'gold', 0.4, 0.3);
   }
   set(s) { this.s = s; this.t = 0; this.done = {}; }

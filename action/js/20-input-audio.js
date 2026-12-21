@@ -15,8 +15,15 @@ const Input = {
     for (const k in now) { if (now[k] && !this.padWas[k]) this.press(k); if (!now[k] && this.padWas[k]) this.release(k); }
     this.padWas = now;
   },
+  menu() { // 유산 고르기와 멈춤 화면도 게임패드로: 방향으로 옮기고 아래 단추로 고른다
+    const g = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean); if (!g) return; const b = i => g.buttons[i] && g.buttons[i].pressed, now = { prev: g.axes[0] < -0.5 || g.axes[1] < -0.5 || b(14) || b(12), next: g.axes[0] > 0.5 || g.axes[1] > 0.5 || b(15) || b(13), ok: b(0) };
+    if (now.prev && !this.menuWas.prev) this.move(-1); if (now.next && !this.menuWas.next) this.move(1); if (now.ok && !this.menuWas.ok) { const e = document.activeElement; if (e && e.closest('.screen')) e.click(); else this.move(0); } this.menuWas = now;
+  },
+  menuWas: { prev: true, next: true, ok: true },
+  move(d) { const l = [...document.querySelectorAll('.screen:not([hidden]) button')].filter(e => e.offsetParent), i = l.indexOf(document.activeElement); if (l.length) l[i < 0 ? 0 : (i + d + l.length) % l.length].focus(); Sound.play('ui', 0.35); },
 };
 addEventListener('keydown', e => { const k = KEYMAP[e.code]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return; if (Game.mode !== 'play') return; e.preventDefault(); if (!e.repeat) Input.press(k); });
+addEventListener('keydown', e => { if (e.repeat && (e.code === 'Space' || e.code === 'Enter') && e.target.closest && e.target.closest('.screen')) e.preventDefault(); }); // 점프를 누른 채 화면이 바뀌어도 저절로 골라지지 않게
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) Input.release(k); });
 addEventListener('blur', () => { Input.clear(); if (Game.mode === 'play') Game.pause(); });
 
@@ -42,6 +49,8 @@ function bindTouch() {
 }
 
 const SND = { slash: 'sfx_slash', slash2: 'sfx_slash2', big: 'sfx_big', hit: 'sfx_phit', hitbig: 'sfx_phit_big', blunt: 'sfx_blunt', brk: 'sfx_brk', kill: 'sfx_kill', miss: 'sfx_miss', parry: 'sfx_ppr', guard: 'sfx_pgd', fire: 'sfx_sp_fire', arcane: 'sfx_sp_arcane', shock: 'sfx_sp_shock', blood: 'sfx_sp_blood', heal: 'sfx_heal', gain: 'sfx_wgain', level: 'sfx_levelup', buff: 'sfx_buff' };
+/* jsfxr로 만든 소리(tools/action-sfx.js): 액션판 폴더의 audio/에 있다 */
+const SFXR = ['jump', 'land', 'dash', 'step', 'ui', 'pick', 'door', 'empty'];
 const Sound = {
   dir: document.documentElement.dataset.audio || '../audio/', ctx: null, buf: {}, last: {}, music: null, now: '', muted: false,
   start() {
@@ -49,7 +58,7 @@ const Sound = {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { this.ctx = new AC(); } catch (e) { return; }
     this.out = this.ctx.createGain(); this.out.gain.value = 0.55; this.out.connect(this.ctx.destination);
-    for (const k in SND) fetch(this.dir + SND[k] + '.mp3').then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(b => { this.buf[k] = b; }).catch(() => {});
+    for (const k of [...Object.keys(SND), ...SFXR]) fetch(SND[k] ? this.dir + SND[k] + '.mp3' : 'audio/' + k + '.wav').then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(b => { this.buf[k] = b; }).catch(() => {});
   },
   play(k, vol = 1, rate = 1) {
     if (this.muted || !this.ctx || !this.buf[k]) return; const t = this.ctx.currentTime; if (t - (this.last[k] || -1) < 0.045) return; this.last[k] = t;

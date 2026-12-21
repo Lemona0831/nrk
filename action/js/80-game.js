@@ -2,14 +2,27 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const SAVE = 'nrk_action_v1';
+/* 손맛 조절: 멈춤 화면에서 바로 바꿔 본다. 게임의 기본값은 모두 1배 */
+const KNOBS = [['cut', '베기 속도'], ['run', '달리기'], ['jump', '점프 높이'], ['hp', '적 생명력'], ['dmg', '적 피해'], ['wind', '적의 예고 시간']];
+const Tune = {
+  cut: 1, run: 1, jump: 1, hp: 1, dmg: 1, wind: 1,
+  text() { return KNOBS.filter(([k]) => this[k] !== 1).map(([k, n]) => `${n} ${this[k]}배`).join(', '); },
+  keep() { try { localStorage.setItem(SAVE + '_tune', JSON.stringify(KNOBS.map(([k]) => this[k]))); } catch (e) { /* 없어도 놀 수 있다 */ } },
+  init() {
+    try { (JSON.parse(localStorage.getItem(SAVE + '_tune')) || []).forEach((v, i) => { if (KNOBS[i] && v >= 0.5 && v <= 2) this[KNOBS[i][0]] = v; }); } catch (e) { /* 저장이 없으면 기본값 */ }
+    const box = $('knobs'), all = [], note = () => { const t = this.text(); $('tuned').textContent = t ? `${t}. 바꾼 채로 완주한 시간은 기록에 남지 않습니다.` : '적의 값은 다음에 나오는 적부터 바뀝니다.'; };
+    for (const [k, n] of KNOBS) { const l = document.createElement('label'), s = document.createElement('span'), i = document.createElement('input'), o = document.createElement('output'); s.textContent = n; Object.assign(i, { type: 'range', min: 0.5, max: 2, step: 0.1 }); const see = () => { i.value = this[k]; o.textContent = `${this[k]}배`; note(); }; i.oninput = () => { this[k] = +i.value; Game.tuned = 1; see(); this.keep(); }; l.append(s, i, o); box.append(l); all.push(see); see(); }
+    $('tunez').onclick = () => { for (const [k] of KNOBS) this[k] = 1; all.forEach(f => f()); this.keep(); };
+  },
+};
 const Game = {
   mode: 'title', time: 0, foes: [], shots: [], zones: [], room: null, hero: null, cam: { x: 0, y: 0 }, W: 480, H: 270, focus: 0, taught: {}, fade: 0, stats: {}, wave: 0, waveT: 0, clear: 0, headless: false,
   init() {
     this.cv = $('game'); this.c = this.cv.getContext('2d'); this.lit = mkCanvas(8, 8); this.lc = this.lit.getContext('2d'); this.resize(); new ResizeObserver(() => { this.resize(); this.snap = 1; }).observe($('stage')); bindTouch();
     this.hero = new Hero(); this.stats = this.newStats(); this.room = new Room(0); this.hero.x = 300; this.cam.x = 90;
-    $('start').onclick = () => { Sound.start(); this.begin(); }; $('resume').onclick = () => this.resume(); $('again').onclick = () => { Sound.start(); this.begin(); }; $('pauseb').onclick = () => (this.mode === 'pause' ? this.resume() : this.pause()); $('mute').onclick = () => { Sound.mute(!Sound.muted); $('mute').textContent = Sound.muted ? '소리 켜기' : '소리 끄기'; }; $('quit').onclick = () => { this.show('title'); this.mode = 'title'; Sound.bgm(''); };
+    Tune.init(); $('start').onclick = () => { Sound.start(); this.begin(); }; $('resume').onclick = () => this.resume(); $('again').onclick = () => { Sound.start(); this.begin(); }; $('pauseb').onclick = () => (this.mode === 'pause' ? this.resume() : this.pause()); $('mute').onclick = () => { Sound.mute(!Sound.muted); $('mute').textContent = Sound.muted ? '소리 켜기' : '소리 끄기'; }; $('quit').onclick = () => { this.show('title'); this.mode = 'title'; Sound.bgm(''); };
     addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') { if (this.mode === 'play') this.pause(); else if (this.mode === 'pause') this.resume(); } if (this.mode === 'boon' && /^Digit[123]$/.test(e.code)) { const b = document.querySelectorAll('#cards button')[+e.code[5] - 1]; if (b) b.click(); } if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (this.mode === 'title') $('start').click(); else if (this.mode === 'over' || this.mode === 'win') $('again').click(); } });
-    this.best(); let last = performance.now(), acc = 0; const loop = now => { if (!this.headless) { acc = Math.min(0.1, acc + (now - last) / 1000); while (acc >= 1 / 60) { this.step(1 / 60); acc -= 1 / 60; } this.draw(); } last = now; requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+    this.best(); let last = performance.now(), acc = 0; const loop = now => { if (!this.headless) { acc = Math.min(0.1, acc + (now - last) / 1000); while (acc >= 1 / 60) { this.step(1 / 60); acc -= 1 / 60; } this.draw(); if (this.mode !== 'play') Input.menu(); } last = now; requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   },
   newStats: () => ({ kills: 0, see: 0, exec: 0, dealt: 0, taken: 0, t: 0 }),
   best() { let b = null; try { b = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { /* 저장을 못 쓰는 브라우저 */ } $('best').textContent = b && b.win ? `가장 빠른 완주 ${this.clock(b.win)}` : b && b.room ? `가장 깊이 내려간 곳 ${ROOMS[b.room].n}` : ''; return b || {}; },
@@ -20,11 +33,11 @@ const Game = {
     this.W = Math.ceil(w / k); this.H = Math.ceil(h / k); this.k = k / d; this.cv.width = this.lit.width = this.W; this.cv.height = this.lit.height = this.H; this.cv.style.width = this.W * this.k + 'px'; this.cv.style.height = this.H * this.k + 'px'; document.documentElement.style.setProperty('--s', this.k + 'px'); this.c.imageSmoothingEnabled = false;
     this.foot = document.body.classList.contains('touch') && w > h && r.height < 520 ? Math.round(this.H * 0.37) : this.H > 300 ? 58 : 44; // 바닥 아래 여백: 가로 휴대폰은 단추 위로 싸움터를 올린다
   },
-  show(id) { for (const e of document.querySelectorAll('.screen')) e.hidden = e.id !== id; document.body.dataset.mode = id || 'play'; if (id) Input.clear(); },
-  begin() { this.hero = new Hero(); this.stats = this.newStats(); this.taught = {}; this.enter(0); },
+  show(id) { for (const e of document.querySelectorAll('.screen')) e.hidden = e.id !== id; document.body.dataset.mode = id || 'play'; if (id) { Input.clear(); Input.menuWas = { prev: true, next: true, ok: true }; } },
+  begin() { this.hero = new Hero(); this.stats = this.newStats(); this.taught = {}; this.tuned = Tune.text() ? 1 : 0; this.enter(0); },
   enter(i) {
     this.room = new Room(i); const d = this.room.def; this.foes = []; this.shots = []; this.zones = []; Fx.reset(); const h = this.hero; h.x = 46; h.y = GROUND; h.vx = 0; h.dir = 1; h.set('idle'); for (const k in h.tails) h.tails[k].p = null; if (h.has('ward')) h.ward = 2; this.wave = 0; this.waveT = 1; this.clear = d.waves.length ? 0 : 1; this.rested = 0; this.cam.x = 0; this.fade = 1; this.focus = 0; this.mode = 'play'; this.show(''); this.save({ room: i }); Sound.bgm(d.bgm || (d.camp ? 'title' : 'ch1_dungeon'));
-    this.say(d.n, 2.2, 'big'); $('hint').textContent = i === 0 ? (document.body.classList.contains('touch') ? '왼쪽 원으로 움직이고 오른쪽 단추로 싸웁니다' : '이동 A D · 점프 Space · 베기 J · 대시 K · 유산 기술 L · 플라스크 Q') : d.camp ? '불가에 서면 생명력과 플라스크가 찹니다. 오른쪽 끝으로 가면 보스입니다' : '';
+    if (i) Sound.play('door', 0.6); this.say(d.n, 2.2, 'big'); $('hint').textContent = i === 0 ? (document.body.classList.contains('touch') ? '왼쪽 원으로 움직이고 오른쪽 단추로 싸웁니다' : '이동 A D · 점프 Space · 베기 J · 대시 K · 유산 기술 L · 플라스크 Q') : d.camp ? '불가에 서면 생명력과 플라스크가 찹니다. 오른쪽 끝으로 가면 보스입니다' : '';
   },
   say(t, dur = 1.1, cls = '') { const e = $('say'); e.textContent = t; e.className = cls; void e.offsetWidth; e.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => e.classList.remove('on'), dur * 1000); },
   pause() { this.mode = 'pause'; this.show('pause'); $('mine').innerHTML = ''; for (const id of this.hero.boons) { const b = BOONS.find(x => x.id === id), li = document.createElement('li'); li.textContent = `${b.n}: ${b.d}`; $('mine').append(li); } if (Sound.music) Sound.music.pause(); $('resume').focus(); },
@@ -32,10 +45,10 @@ const Game = {
   onScreen(x) { return x > this.cam.x - 10 && x < this.cam.x + this.W + 10; },
   boon() {
     this.mode = 'boon'; this.show('boon'); const pool = BOONS.filter(b => !this.hero.has(b.id)), pick = []; while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); const box = $('cards'); box.innerHTML = '';
-    for (const b of pick) { const e = document.createElement('button'); e.type = 'button'; e.dataset.b = b.b; const cv = mkCanvas(16, 16); sigil(cv.getContext('2d'), b.id); const n = document.createElement('b'), d = document.createElement('span'), g = document.createElement('i'); n.textContent = b.n; d.textContent = b.d; g.textContent = b.b; e.append(cv, n, g, d); e.onclick = () => { this.hero.boons.add(b.id); if (b.id === 'vessel') { this.hero.maxLeg++; this.hero.leg = this.hero.maxLeg; } Sound.play('level', 0.7); this.enter(this.room.i + 1); }; box.append(e); }
+    for (const b of pick) { const e = document.createElement('button'); e.type = 'button'; e.dataset.b = b.b; const cv = mkCanvas(16, 16); sigil(cv.getContext('2d'), b.id); const n = document.createElement('b'), d = document.createElement('span'), g = document.createElement('i'); n.textContent = b.n; d.textContent = b.d; g.textContent = b.b; e.append(cv, n, g, d); e.onclick = () => { this.hero.boons.add(b.id); if (b.id === 'vessel') { this.hero.maxLeg++; this.hero.leg = this.hero.maxLeg; } Sound.play('pick', 0.6); this.enter(this.room.i + 1); }; box.append(e); }
   },
   lose() { setTimeout(() => { if (this.hero.s !== 'dead') return; this.mode = 'over'; this.end('쓰러졌습니다', `${this.room.def.n}에서 멈췄습니다. 이 힘은 다음에 내려올 이의 유산이 됩니다.`); Sound.bgm(''); }, 1700); },
-  win() { this.mode = 'win'; this.save({ win: this.stats.t }); Sound.bgm('finished'); this.end('수도원장이 쓰러졌습니다', '제단 아래로 더 깊은 계단이 열립니다.'); },
+  win() { this.mode = 'win'; if (!this.tuned) this.save({ win: this.stats.t }); Sound.bgm('finished'); this.end('수도원장이 쓰러졌습니다', '제단 아래로 더 깊은 계단이 열립니다.'); },
   end(t, s) { this.show('over'); $('overt').textContent = t; $('overs').textContent = s; const S = this.stats, rows = [['걸린 시간', this.clock(S.t)], ['쓰러뜨린 적', S.kills], ['간파', S.see], ['처형', S.exec], ['받은 피해', Math.round(S.taken)]]; $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); $('again').focus(); },
   step(dt0) {
     if (this.mode === 'title') { this.time += dt0; this.hero.ground = true; this.hero.t += dt0; this.hero.tail(dt0); if (Math.random() < 0.1) Fx.embers(this.cam.x + Math.random() * this.W, GROUND, 1, 'fire', 60, 1); Fx.tick(dt0); return; }
@@ -48,7 +61,7 @@ const Game = {
     if (this.clear && !D.boss && h.x > this.room.w - 26 && h.s !== 'dead') { if (D.camp) this.enter(this.room.i + 1); else this.boon(); }
     const look = this.focus > 0 && h.exec ? (h.x + h.exec.x) / 2 : h.x + h.dir * 26, tx = clamp(look - this.W / 2, 0, Math.max(0, this.room.w - this.W)), base = GROUND + this.foot - this.H, ty = Math.max(0, Math.min(base, h.y - this.H * 0.55)); this.cam.x += (tx - this.cam.x) * Math.min(1, 6 * dt0); this.cam.y += (ty - this.cam.y) * Math.min(1, 7 * dt0); if (this.fade > 0.95 || this.snap) { this.snap = 0; this.cam.x = tx; this.cam.y = ty; }
   },
-  spawn(list) { const h = this.hero; list.forEach((id, i) => { const side = i % 2 ? -1 : 1; let x = FOES[id].big ? this.room.w * 0.62 : h.x + side * (110 + i * 34); if (x < 30 || x > this.room.w - 30) x = h.x - side * (110 + i * 34); this.foes.push(new Foe(id, clamp(x, 30, this.room.w - 30))); }); if (FOES[list[0]].big) this.say(FOES[list[0]].n, 2, 'big'); },
+  spawn(list) { const h = this.hero; list.forEach(({ id, x }) => { const d = x - h.x; if (Math.abs(d) < 90) { const s = Math.sign(d) || 1; x = h.x + s * 90; if (x < 30 || x > this.room.w - 30) x = h.x - s * 90; } this.foes.push(new Foe(id, clamp(x, 30, this.room.w - 30))); }); if (FOES[list[0].id].big) this.say(FOES[list[0].id].n, 2, 'big'); },
   light(x, y, r, col, a = 1) { this.lc.globalAlpha = a; this.lc.drawImage(glow(r, col), Math.round(x - this.vx - r), Math.round(y - this.vy - r)); },
   draw() {
     const c = this.c, W = this.W, H = this.H, h = this.hero, q = Math.round(Fx.shake); if (this.mode === 'title') { this.cam.y = Math.max(0, GROUND + this.foot - H); this.cam.x = clamp(h.x - W * (W > 360 ? 0.72 : 0.6), 0, Math.max(0, this.room.w - W)); }

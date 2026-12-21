@@ -2,13 +2,19 @@
 'use strict';
 const ROOM_H = 460, GROUND = 400;
 const ROOMS = [
-  { id: 'hall', n: '무너진 회랑', w: 860, plats: [[250, 344, 90], [520, 336, 100]], waves: [['zealot', 'zealot'], ['hound', 'zealot', 'hound']] },
-  { id: 'library', n: '재가 쌓인 서고', w: 900, plats: [[170, 340, 90], [370, 296, 130], [620, 340, 90]], waves: [['hound', 'hound', 'zealot'], ['priest', 'zealot', 'zealot'], ['priest', 'hound', 'hound']] },
-  { id: 'chapel', n: '꺼진 예배당', w: 920, plats: [[200, 338, 100], [600, 338, 100]], waves: [['shield', 'hound', 'zealot'], ['shield', 'priest', 'zealot'], ['shield', 'shield', 'priest']] },
-  { id: 'tower', n: '종탑', w: 760, plats: [[120, 336, 80], [560, 336, 80]], waves: [['ringer']], elite: 1, bgm: 'ch2_boss' },
-  { id: 'camp', n: '마지막 모닥불', w: 720, plats: [], waves: [], camp: 1 },
-  { id: 'altar', n: '검은 제단', w: 820, plats: [[130, 334, 90], [600, 334, 90]], waves: [['abbot']], boss: 1, bgm: 'ch1_boss' },
+  { id: 'hall', n: '무너진 회랑' },
+  { id: 'library', n: '재가 쌓인 서고' },
+  { id: 'chapel', n: '꺼진 예배당' },
+  { id: 'tower', n: '종탑', elite: 1, bgm: 'ch2_boss' },
+  { id: 'camp', n: '마지막 모닥불', camp: 1 },
+  { id: 'altar', n: '검은 제단', boss: 1, bgm: 'ch1_boss' },
 ];
+/* 방의 폭, 발판, 적의 자리는 maps/(방).js에서 읽는다. Tiled(https://www.mapeditor.org)로 그 파일을 열어 고치고 저장하면 된다(maps/README.md) */
+for (const r of ROOMS) {
+  const m = TileMaps[r.id], on = n => { const l = m.layers.find(v => v.name === n); return l ? l.objects : []; }; r.w = m.width * m.tilewidth; r.waves = [];
+  r.plats = on('platforms').map(o => [Math.round(o.x), Math.round(o.y), Math.round(o.width)]);
+  for (const o of on('foes')) { const p = (o.properties || []).find(v => v.name === 'wave'), k = (p ? p.value : 1) - 1; (r.waves[k] = r.waves[k] || []).push({ id: o.name, x: o.x }); } r.waves = r.waves.filter(Boolean);
+}
 const TH = { hall: ['#0b0c1c', '#1b2144', '#39508a'], library: ['#0c0a18', '#251c3a', '#584272'], chapel: ['#0a0b1a', '#1b2650', '#4a6fa8'], tower: ['#090a18', '#1c2450', '#5d78b8'], camp: ['#0b0a16', '#201c3a', '#4a4270'], altar: ['#0c0816', '#2b1738', '#6e3660'] };
 const STONE = ['#0e0d1b', '#17162b', '#22213f', '#302f57', '#454577', '#6a6ca3'].map(c => hex(c));
 
