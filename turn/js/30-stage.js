@@ -115,7 +115,7 @@ class Actor {
   }
   home() { this.hx = this.bx * Stage.wide; if (!this.goal) this.goal = this.x = this.hx; if (!this.out) this.goal = this.hx; }
   set(s, o) { this.p.set(s, o); }
-  rest() { this.set(this.u.dead ? 'down' : this.u.broken ? 'broken' : this.u.guard ? 'guard' : this.ready ? 'ready' : 'idle', { type: '' }); }
+  rest() { this.set(this.u.dead ? 'down' : this.u.weak ? 'broken' : this.u.guard ? 'guard' : this.ready ? 'ready' : 'idle', { type: '' }); }
   update(dt) {
     const d = this.goal - this.x; if (Math.abs(d) > 0.03) this.x += Math.sign(d) * Math.min(Math.abs(d), dt * (this.spd || 13)); this.sx *= Math.exp(-dt * 12); this.acc += dt;
     if (this.acc > 1 / 30) { this.p.draw(Math.min(this.acc, 0.1), (this.x - this.hx) * this.dir / UNIT); this.acc = 0; this.tx.needsUpdate = true; } if (this.gone) { this.fade = Math.max(0, this.fade - dt * 1.3); this.m.opacity = this.fade; this.m.alphaTest = 0.5 * this.fade; if (!this.fade) this.e.visible = false; }
