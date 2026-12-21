@@ -6,7 +6,7 @@ const M = {
   skin: mat('#a57f86', '#e3bfb8', '#fff0e4'), hair: mat('#7f88b5', '#c9d2ee', '#ffffff'), scarf: mat('#78102f', '#cf1f48', '#ff5c76'), gold: mat('#6b4320', '#c08a3a', '#ffdf8a'),
   blade: mat('#4fb7d6', '#c9f7ff', '#ffffff'), steel: mat('#3a3d52', '#7c839c', '#d5dcef'),
   robe: mat('#2a1a22', '#4b2d35', '#77494a'), hood: mat('#1c1118', '#3a222b', '#633b40'), rag: mat('#4a3a34', '#7d6655', '#b39a7a'), flesh: mat('#5b4a55', '#8d7680', '#c2a9a8'), wood: mat('#2c1b17', '#553526', '#86583a'),
-  bone: mat('#7a6a5e', '#c4b396', '#f3e8c8'), fur: mat('#1d1720', '#3a2c37', '#5f4a54'), shield: mat('#2c2e3d', '#565b74', '#98a0ba'),
+  stone: mat('#2b3040', '#525c74', '#9aa8c4'), bone: mat('#7a6a5e', '#c4b396', '#f3e8c8'), fur: mat('#1d1720', '#3a2c37', '#5f4a54'), shield: mat('#2c2e3d', '#565b74', '#98a0ba'),
   priest: mat('#5a1d22', '#9b3530', '#d9694a'), ivory: mat('#8c7a66', '#d6c5a2', '#fff6da'), bell: mat('#4d2f17', '#a06c2a', '#f3c765'),
   abbot: mat('#0c0a14', '#1b1729', '#3a3152'), stole: mat('#5a3f16', '#b98a34', '#ffe08c'),
 };
@@ -108,6 +108,16 @@ const DRAW = {
     R.limb(ox + 8 + sw, by - 3, 3.2, hx, hy, 3, M.fur); R.limb(hx, hy, 3.2, hx + 7, hy + 0.6, 1.7, M.bone); R.limb(hx + 1, hy + 2 + op * 0.4, 1.3, hx + 6, hy + 2 + op, 0.9, M.bone);
     R.poly([hx - 3, hy - 2, hx - 5, hy - 8, hx + 1, hy - 3], M.fur[1]); if (st.s !== 'broken') { R.px(hx + 2, hy - 1, EYE); R.px(hx + 3, hy - 1, FL[0]); }
   },
+  gargoyle(R, st) {
+    const ox = 48, oy = 68, br = st.s === 'broken', dive = st.s === 'hit', down = br || st.s === 'rest', wind = st.s === 'wind', ln = dive ? 9 : wind ? -4 : down ? 5 : 3, by = oy - 11 + (down ? 2 : 0), nx = ox + ln, ny = by - 9, f = down ? 0.5 : dive ? -0.9 : wind ? -1 : Math.sin(st.w * 11);
+    const wing = (bx, m, k) => { const wx = bx - 11 - (dive ? 4 : 0), wy = ny - 2 + f * 12 * k, tx = bx - 24, ty = ny + 4 + f * 17 * k; R.poly([bx, ny, wx, wy, tx, ty, tx + 4, ty + 9, tx + 9, ty + 5 - f * 2, wx + 2, wy + 13, bx - 4, ny + 11, bx, ny + 8], (x, y) => ((x + y * 2) % 11 === 0 ? m[0] : m[1])); R.limb(bx, ny, 1.3, wx, wy, 1.1, m); R.limb(wx, wy, 1.1, tx, ty, 0.7, m); };
+    const G = M.stone, D = [G[0], G[0], G[1]]; wing(nx + 5, D, 0.9); R.limb(ox - 6, by, 1.6, ox - 14, by + 5 + Math.sin(st.w * 6) * 2, 0.8, G); R.poly([ox - 14, by + 2, ox - 19, by + 6, ox - 13, by + 8], G[1]);
+    for (const [x, m] of [[ox + 1, D], [ox - 4, G]]) { const fx = x + (dive ? 9 : down ? 1 : 3), fy = dive ? by + 6 : oy - 2; R.limb(x, by, 3, x - 2, (by + fy) / 2 + 1, 2.2, m); R.limb(x - 2, (by + fy) / 2 + 1, 2, fx, fy, 1.5, m); R.limb(fx, fy, 1.3, fx + 4, fy + 0.6, 0.7, M.bone); }
+    R.limb(ox - 2, by, 4.6, nx, ny + 2, 5.6, G); R.limb(nx - 2, ny + 1, 1, nx - 1, ny + 7, 0.7, G[0]);
+    const a = down ? 7 : dive ? 11 : 6, hy = ny + (down ? 11 : dive ? 7 : wind ? -3 : 7); R.limb(nx + 1, ny + 2, 2.4, nx + a, hy, 1.9, G); for (const k of [-1, 1]) R.limb(nx + a, hy, 1, nx + a + 4, hy + k * 1.6 + 1, 0.6, M.bone);
+    const qx = nx + 4, qy = ny - 5 + (br ? 4 : 0); R.poly([qx - 3, qy - 2, qx - 7, qy - 9, qx - 1, qy - 4], M.bone[1]); R.ell(qx, qy, 4.4, 4.2, G); R.limb(qx + 2, qy + 1.6, 2.2, qx + 6, qy + 2.2, 1.4, G); R.poly([qx + 1, qy - 3, qx + 1, qy - 10, qx + 4, qy - 3], M.bone[2]); R.rect(qx + 4, qy + 3, 3, 1, M.bone[2]); if (!br) R.rect(qx + 2, qy - 1, 2, 1, EYE);
+    wing(nx - 2, G, 1);
+  },
   shield(R, st) {
     const ox = 48, oy = 68, w = Math.sin(st.w * 7), br = st.s === 'broken', dy = br ? 7 : Math.abs(w), sh = st.s === 'wind' ? -5 : st.s === 'hit' ? 13 : st.s === 'rest' ? lerp(13, 0, st.k) : 0, nx = ox + (br ? -5 : sh * 0.35), ny = oy - 29 + dy;
     R.limb(ox - 4 + w * 3, oy - 8, 2.8, ox - 4 + w * 4, oy - 2, 2.4, M.steel); R.limb(ox + 4 - w * 3, oy - 8, 2.8, ox + 5 - w * 4, oy - 2, 2.4, M.steel);
@@ -168,4 +178,4 @@ const DRAW = {
     R.limb(nx + 7, ny + 5, 4.4, hx, hy, 3.4, M.abbot); R.ell(hx, hy, 2.4, 2.4, M.bone);
   },
 };
-const RIGBOX = { zealot: [96, 80, 48, 68], hound: [96, 80, 48, 68], shield: [96, 80, 48, 68], priest: [96, 80, 48, 68], ringer: [168, 120, 80, 104], abbot: [176, 124, 80, 104] };
+const RIGBOX = { zealot: [96, 80, 48, 68], hound: [96, 80, 48, 68], shield: [96, 80, 48, 68], gargoyle: [96, 80, 48, 68], priest: [96, 80, 48, 68], ringer: [168, 120, 80, 104], abbot: [176, 124, 80, 104] };
