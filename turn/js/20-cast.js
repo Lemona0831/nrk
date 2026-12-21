@@ -188,8 +188,9 @@ function face(id) { const P = new Puppet(id); P.t = 0; P.w = 0; let cv; for (let
 /* 속성 표시: 9×9 */
 const ICON = {
   blood: ['....r....', '...rr....', '...rRr...', '..rRRr...', '..rRRRr..', '.rRPRRRr.', '.rRPRRRr.', '.rRRRRRr.', '..rrrrr..'], toll: ['....g....', '...ggg...', '..gYgGg..', '..gYgGg..', '..gYgGg..', '.gYggGGg.', '.gggggggg', '....G....', '.........'], ember: ['....f....', '...ff....', '...fF.f..', '.f.fFff..', '.ffFFFf..', 'ffFYYFff.', 'fFFYYYFf.', '.fFYYFf..', '..ffff...'],
+  ward: ['sssssssss', 'sSSSSSSWs', 'sSSSSSWSs', 'sSSSSSSSs', 'sSSSSSSSs', '.sSSSSSs.', '..sSSSs..', '...sSs...', '....s....'], mend: ['..hhhh...', '..hHHh...', '..hHHh...', 'hhhHHhhh.', 'hHHHHHHh.', 'hHHHHHHh.', 'hhhHHhhh.', '..hHHh...', '..hhhh...'],
   sword: ['.......ww', '......wW.', '.....wW..', '....wW...', 'g..wW....', '.gwW.....', '..gg.....', '.b.g.....', 'b........'], blunt: ['..sssss..', '.sSSSSSs.', '.sSSSSSs.', '.sSSSSSs.', '..sssss..', '....b....', '....b....', '....b....', '....b....'],
   fire: ['....f....', '...ff....', '...fF.f..', '.f.fFff..', '.ffFFFf..', 'ffFYYFff.', 'fFFYYYFf.', '.fFYYFf..', '..ffff...'], ice: ['....i....', '.i..I..i.', '..i.I.i..', '...iIi...', 'iIIIWIIIi', '...iIi...', '..i.I.i..', '.i..I..i.', '....i....'], bolt: ['.....yy..', '....yY...', '...yY....', '..yYYYy..', '....Yy...', '...yY....', '..yY.....', '.yY......', '.y.......'],
 };
-const IPAL = { r: '#8a1230', R: '#e8304e', P: '#ffb0b8', G: '#b07a2c', w: '#c9f7ff', W: '#ffffff', g: '#ffdf8a', b: '#86583a', s: '#7c839c', S: '#d5dcef', f: '#ff5a1f', F: '#ffb52e', Y: '#fff2b0', i: '#4fb7ff', I: '#b8ecff', y: '#ffc23d' };
+const IPAL = { r: '#8a1230', R: '#e8304e', P: '#ffb0b8', G: '#b07a2c', w: '#c9f7ff', W: '#ffffff', g: '#ffdf8a', b: '#86583a', s: '#7c839c', S: '#d5dcef', f: '#ff5a1f', F: '#ffb52e', Y: '#fff2b0', i: '#4fb7ff', I: '#b8ecff', y: '#ffc23d', h: '#1f7a4a', H: '#b8ffc8' };
 function icon(k) { const c = mkCanvas(9, 9), g = c.getContext('2d'); ICON[k].forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = k === 'bolt' && ch === 'Y' ? '#fff6c0' : IPAL[ch]; g.fillRect(x, y, 1, 1); } })); return c.toDataURL(); }
