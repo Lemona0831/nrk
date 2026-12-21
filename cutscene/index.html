@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>검은 수도원장 등장 컷신</title>
+<meta name="claude:search" content="나락의 심연 보스 등장 컷신. 은발의 마검사가 촛불 켜진 폐허 수도원에서 거대한 검은 수도원장을 마주하는 그림이 움직인다. 시작을 누르면 소리와 함께 15초쯤 재생된다.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<style>
+html,body{margin:0;height:100%;background:#05050a}
+body{display:flex;align-items:center;justify-content:center}
+#go{min-height:56px;padding:12px 40px;border:0;background:none;color:#f3eee6;font:34px "Cutscene Song",serif;text-shadow:0 0 16px #000,0 0 4px #000;cursor:pointer}
+#go:hover,#go:focus-visible{text-decoration:underline;text-underline-offset:10px;text-decoration-thickness:1px;outline:0}
+</style>
+</head>
+<body>
+<button id="go" type="button">컷신 보기</button>
+<script src="cutscene.js"></script>
+<script>
+{
+  const go = document.getElementById('go');
+  Cutscene.preload('abbot').catch(() => {});
+  go.onclick = async () => { await Cutscene.play('abbot'); go.textContent = '다시 보기'; go.focus(); };
+}
+</script>
+</body>
+</html>
