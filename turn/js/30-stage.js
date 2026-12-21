@@ -1,6 +1,7 @@
 /* 입체 무대: 픽셀 텍스처를 입힌 예배당, 납작한 픽셀 인물, 달빛과 촛불, 앞뒤 흐림과 빛번짐 */
 'use strict';
-const V3 = THREE.Vector3, UNIT = 1 / 15; // 픽셀 하나의 크기
+const V3 = THREE.Vector3, UNIT = 1 / 30; // 인물 도트 한 칸의 크기
+const M = { stole: mat('#5a3f16', '#b98a34', '#ffe08c'), ivory: mat('#8d7f78', '#d8cdb8', '#fffaf0') }, FL = [hex('#ff6a1f'), hex('#ffb52e'), hex('#fff2b0')], OUT = hex('#0b0914'), RIM = hex('#9fb6ff'); // 촛대와 촛불
 const Q = new URLSearchParams(location.search), LOW = Q.has('low');
 function tex(R, rx = 1, ry = 1) { const t = new THREE.CanvasTexture(R instanceof Raster ? R.put() : R); t.magFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t; }
 const C4 = (...a) => a.map(v => hex(v));
@@ -49,7 +50,7 @@ const Stage = {
     // 촛대와 촛불
     const cd = new Raster(40, 64); cd.limb(20, 62, 1.2, 20, 18, 1.2, M.stole); cd.limb(12, 62, 1.3, 28, 62, 1.3, M.stole); cd.limb(7, 24, 1, 33, 24, 1, M.stole); for (const x of [7, 14, 20, 26, 33]) { cd.limb(x, 24, 0.8, x, 18, 0.8, M.stole); cd.rect(x - 1, 11, 3, 8, M.ivory[1]); cd.rect(x + 1, 11, 1, 8, M.ivory[2]); } cd.finish(OUT, RIM, 0.3); const ct = tex(cd);
     this.flames = []; const stand = (x, z, k = 1) => { const h = 4.2 * k, w = h * 40 / 64; this.add(new P(w, h), S({ map: ct, alphaTest: 0.5 }), x, h / 2, z); for (const px of [7, 14, 20, 26, 33]) this.flames.push([x + (px + 0.5 - 20) * w / 40, h * (64 - 8.5) / 64, z + 0.03]); };
-    stand(-3, -4.1); stand(3, -4.1); stand(-8.1, -2.6, 0.85); stand(8.3, -3, 0.85);
+    stand(-3, -4.1); stand(3, -4.1); stand(-9.7, -2.6, 0.85); stand(9.9, -3, 0.85);
     const ft = new Raster(7, 12); ft.ell(3.5, 7.5, 3, 4, FL[0]); ft.ell(3.5, 8, 2.2, 3, FL[1]); ft.poly([1, 7, 3.5, 0, 6, 7], FL[0]); ft.poly([2, 7, 3.5, 3, 5, 7], FL[1]); ft.ell(3.5, 9, 1.3, 1.8, FL[2]); const fm = new THREE.MeshBasicMaterial({ map: tex(ft), alphaTest: 0.5, fog: false }); fm.color.setScalar(2.6); this.fl = this.flames.map(p => this.add(new P(0.24, 0.42), fm, ...p, { cast: false, recv: false }));
     // 빛
     this.hemi = new THREE.HemisphereLight('#7f92e0', '#2a2440', 1.5); this.s.add(this.hemi);
@@ -110,7 +111,7 @@ const Stage = {
 class Actor {
   constructor(u, x, z) {
     this.u = u; this.p = new Puppet(u.id); this.dir = u.side === 'hero' ? -1 : 1; this.bx = x; this.x = 0; this.z = z; this.y = 0; const [w, h, ox, oy] = this.p.box; this.tx = new THREE.CanvasTexture(this.p.draw(0)); Object.assign(this.tx, { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, generateMipmaps: false, colorSpace: THREE.SRGBColorSpace });
-    const k = this.k = u.id === 'abbot' ? 0.92 : 1, g = new THREE.PlaneGeometry(w * UNIT * k, h * UNIT * k); g.translate((w / 2 - ox) * UNIT * k, (oy - h / 2) * UNIT * k, 0); this.m = new THREE.MeshStandardMaterial({ map: this.tx, emissiveMap: this.tx, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.42, alphaTest: 0.5, transparent: true, roughness: 1, side: THREE.DoubleSide }); this.e = Stage.add(g, this.m, 0, 0, z, { recv: false }); this.e.scale.x = this.dir; this.tall = { warden: 41, abbot: 82, priest: 50 }[u.id] * UNIT * k || 38 * UNIT; this.fade = 1; this.home(); this.x = this.hx; this.acc = 0; this.sx = 0; this.last = this.x; Stage.actors.push(this);
+    const k = this.k = u.id === 'abbot' ? 0.92 : 1, g = new THREE.PlaneGeometry(w * UNIT * k, h * UNIT * k); g.translate((w / 2 - ox) * UNIT * k, (oy - h / 2) * UNIT * k, 0); this.m = new THREE.MeshStandardMaterial({ map: this.tx, emissiveMap: this.tx, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.42, alphaTest: 0.5, transparent: true, roughness: 1, side: THREE.DoubleSide }); this.e = Stage.add(g, this.m, 0, 0, z, { recv: false }); this.e.scale.x = this.dir; this.tall = { warden: 76, abbot: 160, priest: 98 }[u.id] * UNIT * k || 72 * UNIT; this.fade = 1; this.home(); this.x = this.hx; this.acc = 0; this.sx = 0; this.last = this.x; Stage.actors.push(this);
   }
   home() { this.hx = this.bx * Stage.wide; if (!this.goal) this.goal = this.x = this.hx; if (!this.out) this.goal = this.hx; }
   set(s, o) { this.p.set(s, o); }
