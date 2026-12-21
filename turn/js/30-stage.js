@@ -103,7 +103,7 @@ const Stage = {
     this.sprites = this.sprites.filter(s => { s.t += dt; s.e.visible = s.t >= 0; const k = s.t / s.d; if (k >= 1) { this.s.remove(s.e); s.e.geometry.dispose(); s.tx.dispose(); s.m.dispose(); return false; } if (s.t >= 0 && s.f) s.f(s, k); return true; });
     // 카메라: 평소엔 천천히 흔들리고, 싸우는 순간 다가간다
     const z = this.zoom, tx = z ? z.x * 0.55 : 0, ty = z ? 1.9 + (z.y || 0) : 2.15, k = z ? z.k || 0.82 : 1, e = 1 - Math.exp(-dt0 * (z ? 6 : 3.2)); this.look.x += (tx - this.look.x) * e; this.look.y += (ty - this.look.y) * e; const dist = this.dist * k; this.pos.x += (tx * 1.1 + Math.sin(T * 0.25) * 0.5 - this.pos.x) * e; this.pos.y += (2.15 + dist * 0.165 - this.pos.y) * e; this.pos.z += (dist - this.pos.z) * e;
-    const q = this.shake * this.shake * 0.5, calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1; this.cam.position.set(this.pos.x + (Math.random() - 0.5) * q * calm, this.pos.y + (Math.random() - 0.5) * q * calm, this.pos.z); this.cam.lookAt(this.look); const u = this.dof.uniforms; u.focus.value = this.cam.position.distanceTo(this.look); u.white.value = Math.max(0, u.white.value - dt0 * 3); u.red.value += ((this.red ? 0.75 : 0) - u.red.value) * Math.min(1, dt0 * 2);
+    const q = this.shake * this.shake * 0.5, calm = this.still || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1; this.cam.position.set(this.pos.x + (Math.random() - 0.5) * q * calm, this.pos.y + (Math.random() - 0.5) * q * calm, this.pos.z); this.cam.lookAt(this.look); const u = this.dof.uniforms; u.focus.value = this.cam.position.distanceTo(this.look); u.white.value = Math.max(0, u.white.value - dt0 * 3); u.red.value += ((this.red ? 0.75 : 0) - u.red.value) * Math.min(1, dt0 * 2);
   },
   draw() { this.comp.render(); },
 };

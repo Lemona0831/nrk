@@ -11,6 +11,7 @@
 <body data-mode="title">
 <main id="stage">
   <canvas id="cv" aria-label="전투 장면"></canvas>
+  <div id="tools"><button id="fastb" type="button" aria-label="빠르게 보기">▶▶</button><button id="gear" type="button" aria-label="설정">설정</button></div>
   <div id="order" aria-label="라운드와 유산"></div>
   <div id="tags"></div><div id="nums" aria-hidden="true"></div>
   <p id="say" role="status"></p>
@@ -27,10 +28,20 @@
   <h1>나락의 심연</h1>
   <p>한 사람이 치면 적에게 표식이 남습니다.<br>다른 동료가 그 적을 치면 표식이 터집니다.<br>누가 먼저 칠지는 당신이 정합니다.</p>
   <button id="start" type="button">싸우기</button>
-  <button id="mute" type="button" class="quiet">소리 끄기</button>
+  <button id="more" type="button" class="quiet" hidden>수도원장부터 이어 하기</button>
+  <button id="setup" type="button" class="quiet">설정</button>
   <p class="keys">위아래로 기술, 좌우나 1 2 3으로 동료를 고르고 Enter로 정합니다. Esc로 돌아갑니다.</p>
 </section>
 <section class="screen" id="over" hidden><h2 id="overt"></h2><p id="overs"></p><button id="again" type="button"></button></section>
+<section id="opt" role="dialog" aria-label="설정" hidden><div>
+  <h2>설정</h2>
+  <label>음악 <input id="omus" type="range" min="0" max="100" step="5"><b id="nmus"></b></label>
+  <label>효과음 <input id="osfx" type="range" min="0" max="100" step="5"><b id="nsfx"></b></label>
+  <p class="row"><span>빠르게 보기</span><button id="ofast" type="button"></button></p>
+  <p class="row"><span>화면 흔들림</span><button id="ostill" type="button"></button></p>
+  <div id="keybox"><h3>키</h3><div id="okeys"></div><p class="note">바꿀 칸을 누르고 새 키를 누릅니다. 방향키, Enter, Esc는 늘 함께 듣습니다.</p><button id="oreset" type="button" class="quiet">키 처음으로</button></div>
+  <button id="oclose" type="button">닫기</button>
+</div></section>
 <section class="screen" id="nogl" hidden><h2>장면을 그릴 수 없습니다</h2><p>이 브라우저에서 WebGL이 꺼져 있습니다. 다른 브라우저로 열어 주세요.</p></section>
 <script src="vendor/three.min.js"></script>
 <script src="js/10-rules.js"></script>
@@ -39,6 +50,7 @@
 <script src="js/20-cast.js"></script>
 <script src="js/30-stage.js"></script>
 <script src="js/40-fx.js"></script>
+<script src="js/45-options.js"></script>
 <script src="js/50-battle.js"></script>
 </body>
 </html>

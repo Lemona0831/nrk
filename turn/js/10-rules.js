@@ -28,20 +28,20 @@ const HEROES = {
   elem: { n: '원소술사', hp: 74, mark: 'ember', skills: ['e_spark', 'e_storm', 'e_heal', 'guard'], will: 'e_storm' },
 };
 const FOES = {
-  zealot: { n: '광신도', hp: 120, atk: 24, plan: ['atk', 'atk', 'big'] },
-  shield: { n: '방패 수도사', hp: 170, atk: 27, plan: ['atk', 'big', 'atk'] },
-  priest: { n: '화형 사제', hp: 108, atk: 17, plan: ['atk', 'flame'] },
-  abbot: { n: '검은 수도원장', hp: 760, atk: 40, boss: 1, plan: ['atk', 'halo', 'big', 'doom'] },
+  zealot: { n: '광신도', hp: 140, atk: 24, plan: ['atk', 'atk', 'big'] },
+  shield: { n: '방패 수도사', hp: 200, atk: 27, plan: ['atk', 'big', 'atk'] },
+  priest: { n: '화형 사제', hp: 125, atk: 17, plan: ['atk', 'flame'] },
+  abbot: { n: '검은 수도원장', hp: 800, atk: 33, boss: 1, plan: ['atk', 'halo', 'big', 'doom'] },
 };
-const MOVE = { atk: { n: '공격', mul: 1 }, big: { n: '큰 공격', mul: 1.8, big: 1 }, flame: { n: '화형', mul: 1.3, all: 1, big: 1 }, halo: { n: '부서진 후광', mul: 0.7, all: 1 }, doom: { n: '심판', mul: 1.35, all: 1, big: 1 } };
-const FIGHTS = [{ foes: ['priest', 'shield', 'zealot'], n: '검은 예배당' }, { foes: ['abbot'], n: '검은 수도원장' }];
+const MOVE = { atk: { n: '공격', mul: 1 }, big: { n: '큰 공격', mul: 2.4, big: 1 }, flame: { n: '화형', mul: 1.5, all: 1, big: 1 }, halo: { n: '부서진 후광', mul: 0.7, all: 1 }, doom: { n: '심판', mul: 1.9, all: 1, big: 1 } };
+const FIGHTS = [{ foes: ['priest', 'shield', 'zealot'], n: '검은 예배당' }, { foes: ['abbot'], n: '검은 수도원장', cut: 'abbot' }];
 
 class Battle {
   constructor(i, seed, heroes) {
     this.i = i; this.rs = seed >>> 0 || 1; this.round = 0; this.leg = RULE.leg - RULE.legRound; this.wall = 0; this.over = '';
     this.heroes = heroes || Object.keys(HEROES).map(id => ({ side: 'hero', id, ...HEROES[id], hpMax: HEROES[id].hp }));
     for (const h of this.heroes) Object.assign(h, { guard: 0, acted: 0, dead: h.hp <= 0 });
-    this.foes = FIGHTS[i].foes.map((id, k) => ({ side: 'foe', id, key: id + k, ...FOES[id], hpMax: FOES[id].hp, mark: '', weak: 0, p: k === 2 ? 1 : 0, aim: null }));
+    this.foes = FIGHTS[i].foes.map((id, k) => ({ side: 'foe', id, key: id + k, ...FOES[id], hpMax: FOES[id].hp, mark: '', weak: 0, p: k === 2 ? 1 : 0, aim: null })); for (const f of this.foes) if (f.boss) f.p = Math.floor(this.rnd() * f.plan.length); // 보스는 판마다 다른 순서로 시작한다
   }
   rnd() { let a = this.rs = (this.rs + 0x6D2B79F5) >>> 0, t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   live(side) { return (side === 'hero' ? this.heroes : this.foes).filter(u => !u.dead); }
@@ -70,6 +70,10 @@ class Battle {
     for (const f of L) if (!f.dead) { f.mark = u.mark; if (S.taunt) f.aim = u; }
     this.check(ev); return ev;
   }
+  /* 미리 보기: 사본에서 그대로 해 본다. 적마다 잃을 생명력, 우리가 되찾을 생명력, 그 뒤 우리가 맞을 피해 */
+  copy() { const c = Object.assign(Object.create(Battle.prototype), this), m = new Map(); c.heroes = this.heroes.map(h => { const x = { ...h }; m.set(h, x); return x; }); c.foes = this.foes.map(f => { const x = { ...f, aim: m.get(f.aim) }; m.set(f, x); return x; }); c.of = m; return c; }
+  look(u, id, t) { const c = this.copy(), of = c.of; c.act(of.get(u), id, t ? of.get(t) : null); return { lose: this.foes.map((f, i) => f.hp - c.foes[i].hp), gain: this.heroes.map((h, i) => c.heroes[i].hp - h.hp), take: c.threat() }; }
+  threat() { const n = this.heroes.map(() => 0); for (const f of this.live('foe')) for (const h of this.aims(f)) n[this.heroes.indexOf(h)] += this.dmg(f, h); return n; }
   burst(u, f, m, e) { f.mark = ''; this.leg = Math.min(RULE.legMax, this.leg + RULE.legPop); if (m === 'blood') e.mend = this.mend(u, RULE.bleed); if (m === 'toll') f.weak = 1; if (m === 'ember') e.splash = this.live('foe').map(x => this.hurt(x, RULE.ember, { k: 'splash', type: 'fire' })); }
   mend(h, n) { const v = Math.min(h.hpMax - h.hp, n); h.hp += v; return v; }
   hurt(f, n, e) { n = Math.round(n); f.hp -= n; Object.assign(e, { t: f, n }); if (f.hp <= 0) { f.hp = 0; f.dead = 1; f.mark = ''; e.dead = 1; } else if (f.boss && !f.rage && f.hp < f.hpMax * 0.5) { f.rage = 1; e.rage = 1; } return e; }

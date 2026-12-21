@@ -3,7 +3,7 @@
    실행: node tools/turn-sim.js [판 수]
    성향: 무작정(아무 기술이나 아무에게), 따로(표식을 모르고 가장 센 것만), 잇기(다음 한 수까지 보고 표식과 예고를 쓴다) */
 const { RULE, SKILLS, FIGHTS, Battle } = require('../turn/js/10-rules.js'), N = +process.argv[2] || 200;
-function copy(b) { const c = Object.create(Battle.prototype); Object.assign(c, b); const m = new Map(); c.heroes = b.heroes.map(h => { const x = { ...h }; m.set(h, x); return x; }); c.foes = b.foes.map(f => ({ ...f, aim: m.get(f.aim) })); return c; }
+const copy = b => b.copy();
 function plays(b) { const r = []; b.heroes.forEach((u, i) => { if (u.dead || u.acted) return; for (const id of b.skills(u)) { if (!b.can(u, id)) continue; const S = SKILLS[id]; if (S.all || (S.ally && S.ally !== 'one')) r.push([i, id, -1]); else (S.ally ? b.heroes : b.foes).forEach((t, k) => { if (!t.dead) r.push([i, id, k]); }); } }); return r; }
 const run = (b, [i, id, k]) => b.act(b.heroes[i], id, k < 0 ? null : (SKILLS[id].ally ? b.heroes : b.foes)[k]);
 function value(b) { // 적에게 남은 생명력, 우리가 맞을 피해, 쓰러질 사람
