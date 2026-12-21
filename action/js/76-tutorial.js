@@ -12,7 +12,7 @@ const TUT = [
 ];
 const Tut = {
   on: false, i: 0,
-  start() { Game.hero = new Hero(Game.pick); Game.stats = Game.newStats(); Game.taught = { brk: 1 }; Game.enter(-1); this.on = true; this.i = -1; Game.room.gates = TUT.filter(s => s.gate).map(s => ({ x: s.gate, up: 0, open: 0, wood: s.foes[0][0] === 'post' })); this.step(); $('hint').textContent = ''; },
+  start() { Game.bell = 0; Game.hero = new Hero(Game.pick); Game.stats = Game.newStats(); Game.taught = { brk: 1 }; Game.enter(-1); this.on = true; this.i = -1; Game.room.gates = TUT.filter(s => s.gate).map(s => ({ x: s.gate, up: 0, open: 0, wood: s.foes[0][0] === 'post' })); this.step(); $('hint').textContent = ''; },
   stop() { this.on = false; $('sign').hidden = true; document.querySelectorAll('#keys .cue').forEach(e => e.classList.remove('cue')); },
   step() { this.i++; const s = TUT[this.i], K = Game.hero.kind; this.born = 0; this.dodged = this.cast = false; Game.stats.exec = 0; this.wait = 0; const touch = document.body.classList.contains('touch'), box = $('sign'); box.innerHTML = ''; const name = { atk: K.atkN, dash: K.dashN, skill: '유산', jump: '점프' }; for (const k of s.keys) if (!(touch && 'lrd'.includes(k))) { const e = document.createElement('kbd'); e.textContent = touch ? name[k] : Keys.label(k); box.append(e); } const p = document.createElement('span'); p.textContent = typeof s.text === 'function' ? s.text(K) : s.text; box.append(p); box.hidden = false; document.querySelectorAll('#keys [data-k]').forEach(e => e.classList.toggle('cue', s.keys.includes(e.dataset.k))); },
   tick(dt) {
@@ -22,7 +22,7 @@ const Tut = {
     if (s.full && !this.cast) h.leg = Math.max(h.leg, 1); if (this.dodged && s.tough) for (const f of Game.foes) f.hp = Math.min(f.hp, 18);
     if (s.pass(h) && (!s.foes || this.born)) { if (s.gate) { const g = gs.find(v => v.x === s.gate); g.open = 1; Sound.play('door', 0.7); } Sound.play('gain', 0.6); Fx.embers(h.x, h.y - 24, 14, 'soul', 16); this.step(); }
     for (const g of gs) { if (g.open) g.up = Math.min(1, g.up + dt * 1.6); else if (h.x > g.x - 13) { h.x = g.x - 13; h.vx = Math.min(0, h.vx); } }
-    if (h.x > Game.room.w - 66) { this.stop(); Store.set('_tut', 1); Game.begin(); }
+    if (h.x > Game.room.w - 66) { this.stop(); Store.set('_tut', 1); Game.arrive(); }
   },
   spawn(s) { this.born = 1; this.wait = 0; for (const [id, x] of s.foes) { const f = new Foe(id, x); f.dir = -1; if (id === 'post') f.s = 'walk'; else f.wind *= 1.35; if (s.tough) f.hp = f.maxhp = 400; if (s.soft) { f.brk = f.brkMax * 0.7; f.brkT = 99; f.hp = f.maxhp = 90; } if (s.full) f.hp = f.maxhp = 30; Game.foes.push(f); } },
   draw(c, cx, cy) {

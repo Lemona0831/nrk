@@ -80,3 +80,6 @@ kbd { font: inherit; min-width: 36px; padding: 3px 10px; background: var(--ink);
 @media (orientation: landscape) and (max-height: 520px) { #heroes { grid-template-columns: repeat(2, minmax(0, 210px)); } #heroes button { padding-bottom: 8px; gap: 2px; } #heroes canvas { margin: 0; } #heroes b { font-size: 18px; } .pane { min-height: 0; } .col { gap: 12px; } #pause .col, #title .col { grid-template-columns: repeat(2, auto); } }
 @media (prefers-reduced-motion: reduce) { #keys .cue { animation: none; filter: brightness(1.7); } }
 @media (orientation: landscape) and (max-width: 860px) { .bagbody { grid-template-columns: 180px minmax(0, 1fr); } .me { display: block; } .legs { grid-column: 2; } }
+#bells { display: grid; grid-template-columns: 48px minmax(0, 420px) 48px; gap: 16px; align-items: center; } #bells[hidden] { display: none; } #bells button { min-height: 48px; padding: 0; font-size: 22px; } #bells button:disabled { opacity: .35; } #bells p { display: grid; gap: 2px; } #bells b { color: #ffc23d; font-size: 18px; }
+@media (orientation: landscape) and (max-height: 520px) { #class:has(#bells:not([hidden])) { gap: 8px; } #class:has(#bells:not([hidden])) #heroes canvas { height: 74px; object-fit: cover; object-position: 50% 92%; } }
+@media (max-width: 640px) { #class:has(#bells:not([hidden])) #heroes canvas { height: 150px; object-fit: cover; } }

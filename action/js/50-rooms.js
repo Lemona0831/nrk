@@ -12,12 +12,14 @@ const ROOMS = [
   { id: 'crypt', n: '납골당', low: 1 },
   { id: 'cistern', n: '검은 저수조', water: 1 },
   { id: 'foundry', n: '종 주조소', forge: 1, bgm: 'ch3_dungeon' },
+  { id: 'rime', n: '얼어붙은 회랑', ice: 1, trap: 'ice', bgm: 'ch3_dungeon' },
+  { id: 'thorns', n: '가시 정원', open: 1, trap: 'thorn', bgm: 'ch3_dungeon' },
   { id: 'blades', n: '칼의 들판', open: 1, elite: 1, bgm: 'ch2_boss' },
   { id: 'gate', n: '수도원 문 앞', open: 1 }, // 튜토리얼과 여는 이야기에서만 쓴다
 ];
 /* 내려가는 순서. 이름이 둘인 칸은 갈림길이고, 둘 가운데 하나가 험한 길이 된다 */
-const ROUTE = [['hall'], ['library', 'garden'], ['chapel', 'crypt'], ['tower'], ['camp'], ['cistern', 'foundry'], ['blades'], ['camp'], ['altar']];
-const CHESTS = [0, 2, 3, 5, 6]; // 비우면 상자가 나오는 층
+const ROUTE = [['hall'], ['library', 'garden'], ['chapel', 'crypt'], ['tower'], ['camp'], ['cistern', 'foundry'], ['rime', 'thorns'], ['blades'], ['camp'], ['altar']];
+const CHESTS = [0, 2, 3, 5, 7]; // 비우면 상자가 나오는 층
 /* 방의 폭, 발판, 적의 자리는 maps/(방).js에서 읽는다. Tiled(https://www.mapeditor.org)로 그 파일을 열어 고치고 저장하면 된다(maps/README.md) */
 for (const r of ROOMS) {
   const m = TileMaps[r.id], on = n => { const l = m.layers.find(v => v.name === n); return l ? l.objects : []; }; r.w = m.width * m.tilewidth; r.waves = [];
@@ -25,7 +27,7 @@ for (const r of ROOMS) {
   r.solids = on('solids').map(o => [Math.round(o.x), Math.round(o.y), Math.round(o.width)]);
   for (const o of on('foes')) { const p = (o.properties || []).find(v => v.name === 'wave'), k = (p ? p.value : 1) - 1; (r.waves[k] = r.waves[k] || []).push({ id: o.name, x: o.x }); } r.waves = r.waves.filter(Boolean);
 }
-const TH = { cistern: ['#04100f', '#0c2c2c', '#2f7a6c'], foundry: ['#140806', '#3a160c', '#a8501c'], blades: ['#060a1c', '#123058', '#5aa6dc'], gate: ['#070b1a', '#182a52', '#4a6cab'], hall: ['#0b0c1c', '#1b2144', '#39508a'], library: ['#0c0a18', '#251c3a', '#584272'], chapel: ['#0a0b1a', '#1b2650', '#4a6fa8'], tower: ['#090a18', '#1c2450', '#5d78b8'], camp: ['#0b0a16', '#201c3a', '#4a4270'], altar: ['#0c0816', '#2b1738', '#6e3660'], garden: ['#07121a', '#16343f', '#4f8a92'], crypt: ['#0a0a12', '#1c1a26', '#3d3a4a'] };
+const TH = { rime: ['#0c1a2c', '#2c5470', '#a8dcec'], thorns: ['#150716', '#48163f', '#b8447e'], cistern: ['#04100f', '#0c2c2c', '#2f7a6c'], foundry: ['#140806', '#3a160c', '#a8501c'], blades: ['#060a1c', '#123058', '#5aa6dc'], gate: ['#070b1a', '#182a52', '#4a6cab'], hall: ['#0b0c1c', '#1b2144', '#39508a'], library: ['#0c0a18', '#251c3a', '#584272'], chapel: ['#0a0b1a', '#1b2650', '#4a6fa8'], tower: ['#090a18', '#1c2450', '#5d78b8'], camp: ['#0b0a16', '#201c3a', '#4a4270'], altar: ['#0c0816', '#2b1738', '#6e3660'], garden: ['#07121a', '#16343f', '#4f8a92'], crypt: ['#0a0a12', '#1c1a26', '#3d3a4a'] };
 const STONE = ['#0e0d1b', '#17162b', '#22213f', '#302f57', '#454577', '#6a6ca3'].map(c => hex(c));
 
 function skyLayer(th, w, seed) {
@@ -68,7 +70,14 @@ function wallLayer(def, w, seed) {
     }
     for (let y = 372; y < 402; y++) for (let x = 0; x < w; x++) { const d = (y - 372) / 28, s = Math.sin(x * 0.09 + y * 1.7) + Math.sin(x * 0.031 - y * 0.9); R.px(x, y, def.water ? (s > 1.15 ? mixc(th[2], WHITE, 0.35) : s > 0.5 ? th[2] : dith(x, y) < 0.5 + d * 0.3 ? th[1] : th[0]) : s > 1.6 ? FL[1] : s > 1.05 ? FL[0] : s > 0.2 ? hex('#b03a18') : dith(x, y) < 0.5 + d * 0.3 ? hex('#7a2214') : hex('#4a140f')); }
   }
-  if (def.id === 'blades') { // 칼의 들판: 앞서 내려간 이들의 무기가 끝없이 꽂혀 있다
+  if (def.ice) { // 얼어붙은 회랑: 창과 기둥에 고드름이 매달리고 성에가 번진다
+    const I = ['#3f7f9c', '#8cc9de', '#e6fbff'].map(c => hex(c)); for (const [y, n, len] of [[0, 9, 150], [155, 13, 34], [377, 17, 18]]) for (let x = 3; x < w; x += 4 + rnd() * n) { const h = 8 + rnd() * rnd() * len, r = 1.5 + h / 26; R.poly([x - r, y, x + r, y, x + 0.4, y + h], (a) => I[a > x + r * 0.2 ? 2 : a > x - r * 0.4 ? 1 : 0]); }
+    for (let y = 300; y < 400; y++) for (let x = 0; x < w; x++) { const k = (y - 300) / 100 + Math.sin(x * 0.05) * 0.18 + Math.sin(x * 0.13 + 1) * 0.1; if (k * 0.62 > dith(x, y) + 0.12) R.px(x, y, k > 0.95 ? I[1] : I[0]); }
+  }
+  if (def.id === 'thorns') { // 가시 정원: 사람 키를 넘는 덩굴이 서로 감겨 있고 군데군데 꽃이 핀다
+    const V = [mixc(th[0], th[1], 0.35), mixc(th[1], OUT, 0.35), mixc(th[1], th[2], 0.16)], P = ['#6e1f4e', '#d0528c', '#ffb3cf'].map(c => hex(c));
+    for (let k = 0; k < 3; k++) for (let x = -40 + k * 30; x < w + 40; x += 74 + rnd() * 60) { let px = x, py = 404, a = -1.57 + (rnd() - 0.5) * 0.7, r = 3 + k * 1.6; const turn = (rnd() - 0.5) * 0.28, n = 16 + rnd() * 10 + k * 2; for (let i = 0; i < n; i++) { const nx = px + Math.cos(a) * 12, ny = py + Math.sin(a) * 12; R.limb(px, py, r, nx, ny, r * 0.95, [mixc(V[k], OUT, 0.45), V[k], mixc(V[k], th[2], 0.28)]); if (i % 2) { const s = i % 4 < 2 ? 1 : -1, tx = nx + Math.cos(a + 1.57 * s) * (r + 6), ty = ny + Math.sin(a + 1.57 * s) * (r + 6); R.poly([nx - Math.cos(a) * 3, ny - Math.sin(a) * 3, tx, ty, nx + Math.cos(a) * 3, ny + Math.sin(a) * 3], mixc(V[k], th[2], 0.35)); } if (k && rnd() < 0.09) { R.ell(nx, ny, 5, 4.6, P.map(c => mixc(c, th[0], k > 1 ? 0.12 : 0.4))); R.ring(nx, ny, 2.2, 1, mixc(P[0], OUT, 0.3)); } px = nx; py = ny; a += turn + (rnd() - 0.5) * 0.3; r *= 0.955; } }
+  } else if (def.id === 'blades') { // 칼의 들판: 앞서 내려간 이들의 무기가 끝없이 꽂혀 있다
     for (let k = 0; k < 3; k++) { const c = mixc(th[1], k ? OUT : th[2], [0.18, 0.2, 0.5][k]), e = mixc(c, th[2], 0.55), y0 = 348 + k * 20; for (let x = 0; x < w; x++) R.rect(x, y0 + Math.sin(x * 0.017 + k * 2) * 8, 1, ROOM_H, c);
       for (let x = 8 + k * 9; x < w; x += 22 + rnd() * 26) { const y = y0 + 6 + Math.sin(x * 0.017 + k * 2) * 8, h = 26 + rnd() * 26 + k * 10, ln = (rnd() - 0.5) * 0.7, tx = x + h * ln, ty = y - h, t = 1 + k * 0.5; R.limb(x, y, t, tx, ty, t, c); R.limb(x + 1, y, 0.5, tx + 1, ty, 0.5, e); if (rnd() < 0.7) { R.limb(tx - 6 - k, ty + 8, t, tx + 6 + k, ty + 8 - ln * 4, t, c); R.ell(tx, ty - 1, t + 1, t + 1, e); } else R.ell(tx, ty, 5 + k, 5 + k, [c, c, e]); if (rnd() < 0.3) { R.rect(tx, ty - 12, 2, 3, CY); R.px(tx, ty - 11, WHITE); R.px(tx + 1, ty - 15, hex('#3b9fd8')); R.px(tx, ty - 18, hex('#28508f')); } } }
   } else if (def.open) { // 묘원: 철책, 마른 나무, 기운 비석
@@ -92,7 +101,8 @@ function floorLayer(def, w, seed) {
   for (let y = GROUND; y < ROOM_H; y++) for (let x = 0; x < w; x++) { const d = y - GROUND, row = d < 14 ? 0 : 1 + Math.floor((d - 14) / 15), bw = row ? 30 : 38, off = row * 17, bx = Math.floor((x + off) / bw), v = Math.sin(bx * 91.7 + row * 47.3 + seed) * 43758.5, q = v - Math.floor(v), e = (x + off) % bw === 0 || (row && (d - 14) % 15 === 0) || d === 13; let c = q > 0.6 ? S[3] : S[2]; if (d < 2) c = q > 0.5 ? S[5] : S[4]; else if (d < 3) c = S[4]; if (e && d > 1) c = S[0]; if (d > 16 && (d - 16) / 34 > dith(x, y)) c = S[0]; R.buf[y * w + x] = c; }
   for (let i = 0; i < w / 14; i++) { const x = rnd() * w, r = 1 + rnd() * 2.6; R.ell(x, GROUND - r * 0.4, r * 1.4, r, [S[1], S[2], S[4]]); }
   for (const [x, y, pw] of def.plats) { R.rect(x, y, pw, 9, S[3]); R.rect(x, y, pw, 2, S[5]); R.rect(x, y + 8, pw, 1, S[0]); for (let i = 0; i < pw; i += 18) R.rect(x + i, y + 2, 1, 6, S[1]); for (const bx of [x + 6, x + pw - 12]) R.poly([bx, y + 9, bx + 7, y + 9, bx + 5, y + 22, bx + 2, y + 27], S[2]); }
-  if (def.open && def.id !== 'blades') for (let x = 0; x < w; x += 2) { const h = 1 + rnd() * 5; R.rect(x, GROUND - h, 1, h + 1, hex(rnd() < 0.5 ? '#1f4a48' : '#35706a')); }
+  if (def.open && !def.elite && !def.trap) for (let x = 0; x < w; x += 2) { const h = 1 + rnd() * 5; R.rect(x, GROUND - h, 1, h + 1, hex(rnd() < 0.5 ? '#1f4a48' : '#35706a')); }
+  if (def.ice) for (let x = 0; x < w; x++) { const h = 2 + Math.max(0, Math.sin(x * 0.06) + Math.sin(x * 0.023 + 2)) * 2.4; R.rect(x, GROUND - h + 1, 1, h + 1, hex('#9fc9da')); R.px(x, GROUND - h + 1, hex('#e6fbff')); if (dith(x, 2) < 0.3) R.px(x, GROUND + 3, hex('#6fa3ba')); }
   /* 넘어가는 돌무더기: 네모난 돌을 어긋나게 쌓는다 */
   for (const [x, y, pw] of def.solids) for (let j = y; j < GROUND; j += 14) { const h = Math.min(14, GROUND - j); let i = x - ((j - y) / 14 % 2) * 7; while (i < x + pw) { const bw = 15 + Math.floor(rnd() * 9), a = Math.max(x, i), b = Math.min(x + pw, i + bw), c = S[3 + Math.floor(rnd() * 2)]; if (b - a > 2) { R.rect(a, j, b - a, h, c); R.rect(a, j, b - a, 2, j === y ? S[5] : S[4]); R.rect(b - 1, j, 1, h, S[0]); R.rect(a, j + h - 1, b - a, 1, S[0]); } i += bw; } }
   if (def.id === 'gate') { // 수도원 정면: 버팀벽과 아치문
@@ -121,7 +131,7 @@ class Room {
     const d = ROOMS[i]; this.i = i; this.def = d; this.w = d.w; this.seed = 11 + i * 37; [this.plats, this.solids] = [d.plats, d.solids].map(l => l.map(p => ({ x: p[0], y: p[1], w: p[2] })));
     this.sky = skyLayer(TH[d.id], Math.round(d.w * 0.35 + 640), this.seed); const wl = wallLayer(d, Math.round(d.w * 0.7 + 260), this.seed); this.wall = wl.cv; this.win = wl.lights;
     const fl = floorLayer(d, d.w, this.seed); this.floor = fl.cv; this.fctx = fl.ctx; this.cand = fl.cand; this.fore = foreLayer(Math.round(d.w * 1.4), this.seed); this.stains = 0; this.dark = 0;
-    this.shaft = this.mkShaft(d.forge ? '#ff8a3a' : d.id === 'altar' ? '#c25a8a' : d.id === 'library' ? '#9d86d8' : d.open ? '#9ae0d8' : '#8fb0ff');
+    this.shaft = this.mkShaft(d.ice ? '#d8f6ff' : d.id === 'thorns' ? '#e07ab0' : d.forge ? '#ff8a3a' : d.id === 'altar' ? '#c25a8a' : d.id === 'library' ? '#9d86d8' : d.open ? '#9ae0d8' : '#8fb0ff');
   }
   mkShaft(col) { const w = 150, h = 250, cv = mkCanvas(w, h), c = cv.getContext('2d'); c.fillStyle = col; for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const u = (x - y * 0.36 - 8) / 46; if (u > 0 && u < 1 && (1 - y / h) * 0.3 * Math.sin(u * 3.14) > dith(x, y) * 0.55) c.fillRect(x, y, 1, 1); } return cv; }
   stain(x, y, r) { if (this.stains++ > 900) return; this.fctx.fillStyle = Math.random() < 0.5 ? '#78102f' : '#4a0c22'; this.fctx.fillRect(Math.round(x), Math.round(y), r + 1, 1); }
