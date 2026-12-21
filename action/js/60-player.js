@@ -49,6 +49,7 @@ class Hero {
     const K = this.kind = CLASSES[id]; this.id = id; this.par = 0;
     this.x = 60; this.y = GROUND; this.vx = this.vy = 0; this.dir = 1; this.w = 7; this.h = 34; this.boons = new Set(); this.maxhp = this.hp = K.hp; this.maxLeg = HERO.legacy; this.leg = HERO.start; this.hits = 0; this.flasks = HERO.flasks; this.ward = 0;
     this.s = 'idle'; this.t = 0; this.combo = 0; this.comboT = 0; this.dashCd = 0; this.dashes = 1; this.inv = 0; this.hurtFx = 0; this.surge = 0; this.ground = true; this.coyote = 0; this.done = {}; this.walk = 0; this.airAtk = 0;
+    this.gear = { weapon: null, armor: null, charm: null }; this.bag = []; this.saved = 0;
     this.R = new Raster(112, 88); this.tails = { scarf: new Tail(8, 3.6, 130, 0.93), scarf2: new Tail(7, 3.4, 170, 0.92), coat: K.guard ? new Tail(5, 3.7, 480, 0.88) : new Tail(4, 3.8, 420, 0.86), hair: new Tail(4, 2.4, 300, 0.86) }; this.o = { anchor: { neck: [0, -25], waist: [0, -15], hair: [-3, -30] } };
   }
   has(b) { return this.boons.has(b); }
@@ -57,19 +58,19 @@ class Hero {
   gain(n = 1) { if (this.leg < this.maxLeg) { this.leg = Math.min(this.maxLeg, this.leg + n); Sound.play('gain', 0.5); Fx.embers(this.x, this.y - 22, 8, 'soul', 14); } }
   strike(box, dmg, brk, push, o = {}) { let any = 0; for (const f of Game.foes) if (!f.dead && !(o.once && o.once.has(f)) && f.touch(box)) { if (o.once) o.once.add(f); if (f.hurt(dmg * (this.surge > 0 && o.blade ? 1.5 : 1), brk * (this.has('heavy') ? 1.5 : 1), this.dir * push, o)) { any++; if (o.blade && this.has('ignite')) f.burn = 3; } } return any; }
   update(dt) {
-    const I = Input.held; this.t += dt * (this.s === 'atk' ? Tune.cut : 1); this.dashCd -= dt; this.inv -= dt; this.hurtFx -= dt; this.comboT -= dt; this.surge -= dt; this.par -= dt; this.coyote = this.ground ? 0.09 : this.coyote - dt; if (this.comboT <= 0 && this.s !== 'atk') this.combo = 0;
+    const I = Input.held; this.t += dt * (this.s === 'atk' ? Tune.cut * (1 + this.mod('cut')) : 1); this.dashCd -= dt; this.inv -= dt; this.hurtFx -= dt; this.comboT -= dt; this.surge -= dt; this.par -= dt; this.coyote = this.ground ? 0.09 : this.coyote - dt; if (this.comboT <= 0 && this.s !== 'atk') this.combo = 0;
     if (this.ground || this.dashCd <= -0.3) { if (this.dashCd <= 0) this.dashes = this.has('twice') ? 2 : 1; }
     const want = (I.r ? 1 : 0) - (I.l ? 1 : 0), alive = this.s !== 'dead';
     if (alive && this.s !== 'hurt' && this.s !== 'exec') { // 대시는 거의 모든 동작을 끊는다
       if (this.kind.guard) { if (this.s !== 'guard' && Input.take('dash')) this.raise(want); } else if (this.dashes > 0 && (this.s !== 'dash' || this.t > 0.1) && Input.take('dash')) { if (want) this.dir = want; this.set('dash'); this.dashes--; this.dashCd = HERO.dashCd; this.vy = 0; Fx.puff(this.x, this.y, 7, -this.dir); Sound.play('dash', 0.6); this.inv = Math.max(this.inv, HERO.dashT + 0.04); }
     }
     if (!this.busy()) {
-      if (want) this.dir = want; const tgt = want * this.kind.run * Tune.run; this.vx += clamp(tgt - this.vx, -1500 * dt, 1500 * dt);
+      if (want) this.dir = want; const tgt = want * this.kind.run * Tune.run * (1 + this.mod('run')); this.vx += clamp(tgt - this.vx, -1500 * dt, 1500 * dt);
       if (this.coyote > 0 && Input.buf.jump > 0) { Input.take('jump'); if (I.d && this.y < GROUND - 2) { this.y += 3; this.drop = 0.18; this.ground = false; } else { this.vy = -HERO.jump * Math.sqrt(Tune.jump); Fx.puff(this.x, this.y, 5); Sound.play('jump', 0.35); } this.ground = false; this.coyote = 0; }
       if (Input.take('atk')) this.attack(want); else if (Input.take('skill')) this.cast(want); else if (this.ground && Input.buf.heal > 0) { Input.take('heal'); if (this.flasks > 0 && this.hp < this.maxhp) { this.flasks--; this.set('heal'); Sound.play('buff', 0.6); } }
       if (!this.busy()) { if (this.kind.guard && Input.held.dash && this.ground) { this.set('guard'); return this.settle(dt); } const s = !this.ground ? (this.vy < 0 ? 'jump' : 'fall') : Math.abs(this.vx) > 12 ? 'run' : 'idle'; if (s !== this.s) this.set(s); if (s === 'run') { const p = this.walk; this.walk += dt; if (Math.floor(p * 4.8) !== Math.floor(this.walk * 4.8)) { Fx.puff(this.x - this.dir * 5, this.y, 1, -this.dir, 0.6); Sound.play('step', 0.28); } } }
     } else if (this.s === 'guard') { // 막는 동안에는 몸을 돌리지 않고 천천히 걷는다
-      const tgt = want * this.kind.run * Tune.run * (this.has('twice') ? 1 : this.kind.slow); this.vx += clamp(tgt - this.vx, -1300 * dt, 1300 * dt); if (want) this.walk += dt;
+      const tgt = want * this.kind.run * Tune.run * (1 + this.mod('run')) * (this.has('twice') ? 1 : this.kind.slow); this.vx += clamp(tgt - this.vx, -1300 * dt, 1300 * dt); if (want) this.walk += dt;
       if (Input.take('atk')) { this.combo = 1; this.attack(0); } else if (Input.take('skill')) this.cast(0); else if (Input.buf.jump > 0 || (Input.buf.heal > 0 && this.flasks > 0 && this.hp < this.maxhp) || (!Input.held.dash && this.t > 0.2)) { this.set('idle'); this.vx *= 0.6; }
     } else if (this.s === 'dash') {
       this.vx = this.dir * HERO.dash * (this.t < 0.14 ? 1 : 0.6); this.vy = 0; if (Math.floor(this.t * 40) !== Math.floor((this.t - dt) * 40)) Fx.ghost(this.R.cv, this.x, this.y, this.dir, this.seen ? '#ffffff' : '#3b9fd8');
@@ -78,7 +79,7 @@ class Hero {
       if (Input.buf.atk > 0 && this.t > 0.07) { Input.take('atk'); this.combo = 2; this.attack(0); }
     } else if (this.s === 'atk') this.tickAttack(dt, want);
     else if (this.s === 'cast') { this.vx *= Math.exp(-9 * dt); if (this.t > 0.16 && !this.done.go) { this.done.go = 1; this.release(); } if (this.t > 0.42) this.set('idle'); }
-    else if (this.s === 'heal') { this.vx *= Math.exp(-12 * dt); if (Math.random() < 0.5) Fx.embers(this.x, this.y - 6, 1, 'gold', 20); if (this.t > 0.55 && !this.done.go) { this.done.go = 1; this.hp = Math.min(this.maxhp, this.hp + HERO.heal); Sound.play('heal', 0.8); Fx.ring(this.x, this.y - 18, 30, 'gold'); Fx.burst(this.x, this.y - 18, 16, 'gold', 0.5); } if (this.t > 0.75) this.set('idle'); }
+    else if (this.s === 'heal') { this.vx *= Math.exp(-12 * dt); if (Math.random() < 0.5) Fx.embers(this.x, this.y - 6, 1, 'gold', 20); if (this.t > 0.55 && !this.done.go) { this.done.go = 1; this.hp = Math.min(this.maxhp, this.hp + HERO.heal * (1 + this.mod('heal'))); Sound.play('heal', 0.8); Fx.ring(this.x, this.y - 18, 30, 'gold'); Fx.burst(this.x, this.y - 18, 16, 'gold', 0.5); } if (this.t > 0.75) this.set('idle'); }
     else if (this.s === 'hurt') { this.vx *= Math.exp(-5 * dt); if (this.t > 0.3) this.set('idle'); }
     else if (this.s === 'exec') this.tickExec(dt);
     else if (this.s === 'dead') this.vx *= Math.exp(-6 * dt);
@@ -93,11 +94,12 @@ class Hero {
     if (this.has('trail')) for (let i = -3; i <= 3; i++) if (i) Game.zones.push({ k: 'fire', x: this.x + i * 17, y: this.y, t: 0, dur: 2.2, r: 10, next: 0 });
     return false;
   }
-  reward() { Game.stats.see++; Game.say(this.kind.seeN); if (this.has('shard')) for (let i = 0; i < 5; i++) Game.shots.push(new Shot({ x: this.x, y: this.y - 20, vx: Math.cos(i * 1.256 - 1.57) * 150, vy: Math.sin(i * 1.256 - 1.57) * 150, r: 4, life: 1.6, mine: 1, kind: 'shard', pal: 'soul', dmg: 8, brk: 6, home: 1 })); }
+  reward() { Game.stats.see++; Game.say(this.kind.seeN); if (this.wears('bell')) { Fx.ring(this.x, this.y - 18, 95, 'gold', 0.45); Sound.play('parry', 0.5, 0.45); for (const f of Game.foes) if (!f.dead && Math.abs(f.x - this.x) < 95) f.addBrk(25); } if (this.has('shard')) for (let i = 0; i < 5; i++) Game.shots.push(new Shot({ x: this.x, y: this.y - 20, vx: Math.cos(i * 1.256 - 1.57) * 150, vy: Math.sin(i * 1.256 - 1.57) * 150, r: 4, life: 1.6, mine: 1, kind: 'shard', pal: 'soul', dmg: 8, brk: 6, home: 1 })); }
   move(dt) {
     this.drop = (this.drop || 0) - dt; const py = this.y; if (this.s !== 'dash' && this.s !== 'exec') { let g = HERO.grav; if (this.vy >= 0) g *= HERO.fall; else if (!Input.held.jump) g *= HERO.cut; if (this.s === 'atk' && !this.ground) g *= 0.35; this.vy = Math.min(420, this.vy + g * dt); }
-    this.x = clamp(this.x + this.vx * dt, 14, Game.room.w - 14); this.y += this.vy * dt; const was = this.ground; this.ground = false;
+    const px = this.x; this.x = clamp(this.x + this.vx * dt, 14, Game.room.w - 14); for (const b of Game.room.solids) if (this.y > b.y + 1 && this.x > b.x - 6 && this.x < b.x + b.w + 6) { this.x = px < b.x + b.w / 2 ? b.x - 6 : b.x + b.w + 6; this.vx = 0; } this.y += this.vy * dt; const was = this.ground; this.ground = false;
     if (this.y >= GROUND) { this.y = GROUND; this.ground = true; } else if (this.vy >= 0 && this.drop <= 0) for (const p of Game.room.plats) if (this.x > p.x - 4 && this.x < p.x + p.w + 4 && py <= p.y + 0.5 && this.y >= p.y) { this.y = p.y; this.ground = true; }
+    if (this.vy >= 0) for (const b of Game.room.solids) if (this.x > b.x - 5 && this.x < b.x + b.w + 5 && py <= b.y + 1 && this.y >= b.y) { this.y = b.y; this.ground = true; }
     if (this.ground) { if (!was && this.vy > 160) { Fx.puff(this.x, this.y, 6); Sound.play('land', 0.5); } this.vy = 0; this.airAtk = 0; }
   }
   tail(dt) {
@@ -121,7 +123,7 @@ class Hero {
     }
     if (this.done.go && this.t < c.hit + 0.09) {
       const b = { x: this.x + (this.dir > 0 ? -8 : -c.reach), y: this.y - (c.n === 'air' ? 46 : 42), w: c.reach + 8, h: c.n === 'air' ? 58 : 44 }, n = this.strike(b, c.dmg, c.brk, c.push, { once: this.once, blade: 1, big });
-      if (n) { this.hits += n; while (this.hits >= this.kind.hitsPer) { this.hits -= this.kind.hitsPer; this.gain(); } Fx.hitstop(big ? 0.1 : 0.05); Fx.quake(big ? 6 : 2.5); if (!this.ground) this.vy = -70; }
+      if (n) { this.hits += n * (1 + this.mod('gain')); while (this.hits >= this.kind.hitsPer) { this.hits -= this.kind.hitsPer; this.gain(); } Fx.hitstop(big ? 0.1 : 0.05); Fx.quake(big ? 6 : 2.5); if (!this.ground) this.vy = -70; }
       for (const s of Game.shots) if (!s.mine && !s.dead && s.cut && boxHit(b, s)) { s.dead = 1; Fx.sparks(s.x, s.y, this.dir, 10, 'fire'); Sound.play('guard', 0.4, 1.4); }
     }
     if (this.t > c.hit + 0.1 && Input.buf.atk > 0 && this.t > c.len * 0.72) { Input.take('atk'); this.attack(want); return; }
@@ -132,7 +134,7 @@ class Hero {
     if (!this.done.go) {
       this.done.go = 1; const from = this.x, to = this.kind.guard ? from : clamp(f.x + this.dir * 44, 16, Game.room.w - 16); if (this.kind.guard) { Fx.ring(f.x, f.y - 3, 90, 'soul', 0.4, 0.35); Sound.play('big', 1, 0.7); } else for (let i = 0; i < 7; i++) Fx.ghost(this.R.cv, lerp(from, to, i / 7), this.y, this.dir, i % 2 ? '#7df3ff' : '#cf1f48', 0.2 + i * 0.05); this.x = to;
       Fx.arc('exec', f.x, f.y - f.h * 0.5, this.dir, 'soul', { dur: 0.36 }); Fx.arc('exec', f.x, f.y - f.h * 0.5, -this.dir, 'blood', { dur: 0.44 }); Fx.white(0.75); Fx.hitstop(0.16); Fx.quake(11); Fx.burst(f.x, f.y - f.h * 0.5, 44, 'soul', 1.3); Fx.ring(f.x, f.y - f.h * 0.5, 70, 'soul', 0.4); Fx.light(f.x, f.y - 20, 160, '#c9f7ff', 0.4); Fx.bleed(f.x, f.y - f.h * 0.5, this.dir, 26); Sound.play('hitbig', 1); Sound.play('kill', 0.8);
-      f.hurt(HERO.exec, 0, this.dir * 120, { exec: 1, big: 1 }); this.gain(); Game.stats.exec++;
+      f.hurt(HERO.exec, 0, this.dir * 120, { exec: 1, big: 1 }); this.gain(); Game.stats.exec++; if (this.wears('execHeal')) { this.hp = Math.min(this.maxhp, this.hp + 12); Fx.embers(this.x, this.y - 20, 10, 'blood', 14); }
       if (this.has('butcher')) { Fx.ring(f.x, f.y - 20, 100, 'blood', 0.45); for (const g of Game.foes) if (g !== f && !g.dead && Math.abs(g.x - f.x) < 100) g.hurt(30, 25, Math.sign(g.x - f.x) * 160, { big: 1 }); }
     }
     if (this.t > 0.5) { this.inv = 0.3; this.set('idle'); }
@@ -149,18 +151,21 @@ class Hero {
     this.vx = 0; Fx.quake(8); Fx.white(0.2, '#7df3ff'); Sound.play('big', 1, 0.75); Sound.play('arcane', 0.6, 0.8); Fx.ring(this.x, this.y - 4, 110, 'soul', 0.4, 0.4); Fx.puff(this.x, this.y, 14, 0, 1.6); Fx.light(this.x, this.y - 10, 130, '#7df3ff', 0.3); this.inv = Math.max(this.inv, 0.25); if (this.has('surge')) this.surge = 3;
     for (const d of [-1, 1]) { Game.zones.push({ k: 'wave', mine: 1, once: new Set(), x: this.x, y: this.y, d, t: 0, dur: 0.42, v: 300, r: 12, dmg: this.kind.quake, brk: 34 }); if (this.has('pillar')) for (let i = 0; i < 3; i++) if (d === this.dir) Game.zones.push({ k: 'pillar', mine: 1, x: this.x + d * (46 + i * 42), y: GROUND, t: -0.08 * i, warn: 0.02, dur: 0.55, r: 15, dmg: 22, brk: 18 }); }
   }
+  /* 누구에게 맞았는지: 날아온 것과 땅의 것은 낸 적으로 되짚는다 */
+  blame(src) { if (src instanceof Foe) return src.n; const boss = Game.foes.find(f => f.big); return boss ? boss.n : FOES.priest.n; }
   box() { return { x: this.x - 6, y: this.y - 31, w: 12, h: 30 }; }
   hurt(dmg, from, src) {
     if (this.s === 'dead' || Game.mode !== 'play') return false;
     if (this.s === 'dash' && this.t < HERO.see && !this.seen) { this.seen = 1; Fx.slow = 0.55; Fx.white(0.35, '#7df3ff'); Fx.ring(this.x, this.y - 18, 54, 'soul', 0.4); Fx.burst(this.x, this.y - 18, 18, 'soul', 0.8); Sound.play('parry', 0.9); this.inv = 0.5; this.gain(); this.reward(); return false; }
-    if (this.inv > 0) return false;
+    if (this.inv > 0) return false; dmg *= 1 - this.mod('def');
     const d = Math.sign(this.x - from) || 1;
     if (this.s === 'guard') {
       if (this.par > 0) return this.parry(d, src);
       if (d === -this.dir || Math.abs(this.x - from) < 8 || (src && src.k === 'pillar')) { const chip = Math.min(this.hp - 1, dmg * this.kind.chip); this.hp -= chip; Game.stats.taken += chip; this.vx = d * 150; this.inv = 0.3; Fx.sparks(this.x + this.dir * 14, this.y - 22, this.dir, 14, 'gold', 0.8); Fx.hitstop(0.05); Fx.quake(3); Sound.play('guard', 0.9); return true; }
     }
     if (this.ward > 0) { this.ward--; this.inv = 0.6; Fx.ring(this.x, this.y - 18, 34, 'soul'); Fx.burst(this.x, this.y - 18, 20, 'soul', 0.7); Fx.hitstop(0.06); Sound.play('guard', 0.9); return true; }
-    this.hp -= dmg; Game.stats.taken += dmg; this.dir = -d; this.vx = d * 190; this.vy = -90; this.inv = 0.8; this.hurtFx = 0.14; Fx.hitstop(0.09); Fx.quake(7); Fx.bleed(this.x, this.y - 20, d, 12); Fx.white(0.28, '#ff3d58'); Sound.play('blunt', 0.9); this.set('hurt');
+    this.killer = this.blame(src); this.hp -= dmg; Game.stats.taken += dmg; this.dir = -d; this.vx = d * 190; this.vy = -90; this.inv = 0.8; this.hurtFx = 0.14; Fx.hitstop(0.09); Fx.quake(7); Fx.bleed(this.x, this.y - 20, d, 12); Fx.white(0.28, '#ff3d58'); Sound.play('blunt', 0.9); this.set('hurt'); if (src instanceof Foe && this.wears('thorn')) src.hurt(20, 10, -d * 60);
+    if (this.hp <= 0 && this.wears('bead') && !this.saved) { this.saved = 1; this.hp = 1; this.inv = 1.6; Fx.slow = 0.6; Fx.burst(this.x, this.y - 20, 40, 'gold', 1); Fx.ring(this.x, this.y - 18, 80, 'gold', 0.5); Sound.play('parry', 1, 0.6); Game.say('묵주가 끊어지며 버텼습니다', 1.8); }
     if (this.hp <= 0) { this.hp = 0; this.set('dead'); Fx.slow = 1.2; Fx.bleed(this.x, this.y - 20, d, 30); Game.lose(); }
     return true;
   }

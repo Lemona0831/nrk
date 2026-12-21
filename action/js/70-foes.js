@@ -1,43 +1,45 @@
 /* 적: 다가오기 → 준비(노란 테두리) → 공격 → 빈틈. 붕괴 막대가 차면 무너진다. */
 'use strict';
-const FOE_DMG = 1.4; // 적 피해 배율: 피하지 않으면 끝까지 가기 어렵게 맞춘 값
+const FOE_DMG = 1.5; // 적 피해 배율: 피하지 않으면 끝까지 가기 어렵게 맞춘 값
 const FOES = {
   zealot: { n: '광신도', hp: 58, spd: 64, range: 34, wind: 0.52, hit: 0.14, rest: 0.75, dmg: 13, brk: 58, w: 8, h: 32, reach: 40, lunge: 150, arc: 'foe' },
   hound: { n: '수도원 개', hp: 34, spd: 132, range: 92, wind: 0.42, hit: 0.34, rest: 0.8, dmg: 9, brk: 34, w: 12, h: 18, reach: 20, leap: 1 },
   shield: { n: '방패 수도사', hp: 78, spd: 46, range: 38, wind: 0.6, hit: 0.18, rest: 0.95, dmg: 16, brk: 66, w: 10, h: 36, reach: 34, lunge: 260, block: 1 },
   priest: { n: '화형 사제', hp: 46, spd: 50, range: 230, keep: 120, wind: 0.75, hit: 0.3, rest: 1.5, dmg: 12, brk: 44, w: 8, h: 40, float: 1 },
   gargoyle: { n: '가고일', hp: 44, spd: 105, range: 120, wind: 0.6, hit: 0.6, rest: 1.15, dmg: 13, brk: 42, w: 10, h: 26, reach: 18, fly: 74 },
+  post: { n: '막힌 문', hp: 34, spd: 0, range: 0, wind: 1, hit: 1, rest: 1, dmg: 0, brk: 1e9, w: 9, h: 46, inert: 1 },
   ringer: { n: '종지기', hp: 820, spd: 56, range: 72, wind: 0.74, hit: 0.2, rest: 0.8, dmg: 20, brk: 240, w: 20, h: 54, big: 1, elite: 1 },
   abbot: { n: '검은 수도원장', hp: 1700, spd: 80, range: 74, wind: 0.56, hit: 0.18, rest: 0.6, dmg: 18, brk: 340, w: 15, h: 74, big: 1, boss: 1, float: 1 },
 };
 class Foe {
   constructor(id, x, o = {}) {
-    Object.assign(this, FOES[id]); this.id = id; this.dmg = Math.round(this.dmg * FOE_DMG * Tune.dmg); this.hp = Math.round(this.hp * Tune.hp); this.wind *= Tune.wind; this.maxhp = this.hp; this.brkMax = this.brk; this.brk = 0; this.x = x; this.y = GROUND - (this.fly || 0); this.vx = this.vy = 0; this.dir = x > Game.hero.x ? -1 : 1; this.s = 'spawn'; this.t = 0; this.w0 = Math.random() * 9; this.walk = this.w0; this.cd = 0.3 + Math.random() * 0.9; this.flash = 0; this.burn = 0; this.burnT = 0; this.m = 'slam'; this.dead = 0; this.done = {}; this.seq = 0; this.brkT = 0; this.stag = 0; this.stagT = 0;
+    Object.assign(this, FOES[id]); this.id = id; this.dmg = Math.round(this.dmg * FOE_DMG * Tune.dmg); this.hp = Math.round(this.hp * Tune.hp * (1 + 0.05 * Math.max(0, Game.depth || 0))); this.wind *= Tune.wind; this.maxhp = this.hp; this.brkMax = this.brk; this.brk = 0; this.x = x; this.y = GROUND - (this.fly || 0); this.vx = this.vy = 0; this.dir = x > Game.hero.x ? -1 : 1; this.s = 'spawn'; this.t = 0; this.w0 = Math.random() * 9; this.walk = this.w0; this.cd = 0.3 + Math.random() * 0.9; this.flash = 0; this.burn = 0; this.burnT = 0; this.m = 'slam'; this.dead = 0; this.done = {}; this.seq = 0; this.brkT = 0; this.stag = 0; this.stagT = 0;
     const b = RIGBOX[id]; this.ox = b[2]; this.oy = b[3]; this.R = new Raster(b[0], b[1]); this.lastQ = -1; Fx.burst(x, GROUND - this.h * 0.5, 16, 'gold', 0.5); Fx.ring(x, GROUND - 2, 24, 'gold', 0.4, 0.3);
   }
   set(s) { this.s = s; this.t = 0; this.done = {}; }
   box() { return { x: this.x - this.w, y: this.y - this.h, w: this.w * 2, h: this.h }; }
   touch(b) { return this.s !== 'spawn' && this.s !== 'gone' && boxBox(this.box(), b); }
   hurt(dmg, brk, push, o = {}) {
-    if (this.dead || this.s === 'spawn' || this.s === 'gone') return false; const from = Math.sign(push) || 1, mid = this.y - this.h * 0.55, hx = this.x - from * this.w * 0.5;
+    if (this.dead || this.s === 'spawn' || this.s === 'gone') return false; const H = Game.hero, from = Math.sign(push) || 1; dmg *= 1 + H.mod('atk'); brk *= 1 + H.mod('brk'); const mid = this.y - this.h * 0.55, hx = this.x - from * this.w * 0.5;
     if (this.block && this.s !== 'broken' && this.s !== 'rest' && this.s !== 'hurt' && !o.exec && from === -this.dir) { // 방패는 앞에서 막고 붕괴만 쌓인다
       this.addBrk(brk * 1.5); this.vx = from * 60; Fx.sparks(this.x + this.dir * 14, mid, this.dir, 12, 'gold', 0.8); Sound.play('guard', 0.7); if (this.s !== 'broken') return true; dmg *= 0.3;
     }
     if (this.s === 'broken') dmg *= 1.4; this.hp -= dmg; this.flash = 0.07; Game.stats.dealt += dmg; Fx.num(this.x, this.y - this.h - 6, dmg, o.exec || this.s === 'broken' ? 'gold' : 'soul');
-    Fx.sparks(hx, mid, from, o.big ? 18 : 9, 'soul', o.big ? 1.2 : 0.9); Fx.bleed(this.x, mid, from, o.big ? 12 : 5); Sound.play(o.big ? 'hitbig' : 'hit', 0.8); Fx.light(this.x, mid, o.big ? 80 : 50, '#c9f7ff', 0.12);
+    Fx.sparks(hx, mid, from, o.big ? 18 : 9, 'soul', o.big ? 1.2 : 0.9); if (this.inert) Fx.puff(this.x, mid, 5, from, 1.2); else Fx.bleed(this.x, mid, from, o.big ? 12 : 5); Sound.play(o.big ? 'hitbig' : 'hit', 0.8); Fx.light(this.x, mid, o.big ? 80 : 50, '#c9f7ff', 0.12);
     if (this.hp <= 0) { this.die(from); return true; }
-    if (this.s !== 'broken') this.addBrk(brk);
+    if (this.inert) return true; if (this.s !== 'broken') this.addBrk(brk);
     if (!this.big) { this.vx = push; if (this.s !== 'broken' && !(this.s === 'hit')) { if (o.big || (this.s !== 'wind' && this.stag < 2)) { if (this.s !== 'wind' || this.t < this.wind * 0.6) this.set('hurt'); this.stag++; this.stagT = 1.6; this.cd = Math.min(this.cd, 0.25); } } } else this.vx += push * 0.08;
     return true;
   }
   addBrk(n) { if (this.s === 'broken' || this.dead) return; this.brk += n; this.brkT = 2.5; if (this.brk >= this.brkMax) { this.brk = this.brkMax; this.set('broken'); this.vy = 0; Fx.slow = Math.max(Fx.slow, 0.22); Fx.quake(7); Fx.ring(this.x, this.y - this.h * 0.5, 46, 'gold', 0.4); Fx.burst(this.x, this.y - this.h * 0.6, 26, 'gold', 0.9); Fx.white(0.25, '#ffc23d'); Sound.play('brk', 1); if (!Game.taught.brk) { Game.taught.brk = 1; Game.say('붕괴. 가까이서 베면 처형합니다', 2.4); } } }
   die(from) {
-    this.dead = 1; Game.stats.kills++; Sound.play('kill', 0.9); Fx.bleed(this.x, this.y - this.h * 0.5, from, this.big ? 60 : 24); Fx.embers(this.x, this.y - this.h * 0.4, this.big ? 60 : 20, 'gold', this.w * 3); Fx.burst(this.x, this.y - this.h * 0.5, this.big ? 60 : 18, 'gold', this.big ? 1.4 : 0.8); Fx.ring(this.x, this.y - this.h * 0.5, this.big ? 110 : 34, 'gold', 0.4); Fx.hitstop(this.big ? 0.22 : 0.07); Fx.quake(this.big ? 12 : 4);
+    this.dead = 1; Game.stats.kills++; Sound.play(this.inert ? 'brk' : 'kill', 0.9); if (this.inert) Fx.puff(this.x, this.y - 20, 22, from, 1.8); else Fx.bleed(this.x, this.y - this.h * 0.5, from, this.big ? 60 : 24); Fx.embers(this.x, this.y - this.h * 0.4, this.big ? 60 : 20, 'gold', this.w * 3); Fx.burst(this.x, this.y - this.h * 0.5, this.big ? 60 : 18, 'gold', this.big ? 1.4 : 0.8); Fx.ring(this.x, this.y - this.h * 0.5, this.big ? 110 : 34, 'gold', 0.4); Fx.hitstop(this.big ? 0.22 : 0.07); Fx.quake(this.big ? 12 : 4);
     if (this.big) { Fx.slow = 1.3; Fx.white(0.9); for (const f of Game.foes) if (f !== this && !f.dead) f.die(1); Game.shots.length = 0; Game.zones.length = 0; } if (Game.hero.has('thirst')) { Game.hero.hp = Math.min(Game.hero.maxhp, Game.hero.hp + 6); Fx.embers(Game.hero.x, Game.hero.y - 20, 6, 'blood', 12); }
     for (let i = 0; i < 4; i++) Fx.ghost(this.draw0(OUT), this.x, this.y, this.dir, i % 2 ? '#ffb52e' : '#fff0b8', 0.2 + i * 0.12), (Fx.ghosts[Fx.ghosts.length - 1].o = [this.ox, this.oy]);
   }
   swing(reach, dmg, h = 44, back = 6) { const H = Game.hero, b = { x: this.x + (this.dir > 0 ? -back : -reach), y: this.y - h, w: reach + back, h }; if (!this.done.hit && boxBox(b, H.box())) { this.done.hit = 1; H.hurt(dmg, this.x, this); } }
   update(dt) {
+    if (this.inert) { this.flash -= dt; this.walk += dt; return; }
     const H = Game.hero; this.t += dt; this.walk += dt; this.flash -= dt; this.cd -= dt; this.brkT -= dt; this.stagT -= dt; if (this.stagT < 0) this.stag = 0; if (this.brkT < 0 && this.s !== 'broken') this.brk = Math.max(0, this.brk - 14 * dt);
     if (this.burn > 0) { this.burn -= dt; this.burnT -= dt; if (Math.random() < 0.3) Fx.embers(this.x, this.y - Math.random() * this.h, 1, 'fire', this.w * 2); if (this.burnT <= 0) { this.burnT = 0.5; this.hp -= 3; Fx.num(this.x, this.y - this.h - 6, 3, 'fire'); if (this.hp <= 0) { this.die(1); return; } } }
     const dx = H.x - this.x, ad = Math.abs(dx), face = () => { this.dir = dx >= 0 ? 1 : -1; };
@@ -82,7 +84,7 @@ class Foe {
     if (this.s === 'roar') { if (this.t > 1.2) { this.set('walk'); this.cd = 0.1; } }
     else if (this.s === 'walk') {
       face(); this.vx += ((ad > 60 ? this.dir : ad < 34 ? -this.dir : 0) * this.spd - this.vx) * Math.min(1, 5 * dt);
-      if (this.cd <= 0) { const order = this.rage ? ['blink', 'sweep', 'halo', 'pillars', 'sweep', 'call'] : ['sweep', 'halo', 'sweep', 'pillars', 'blink']; let m = order[this.seq++ % order.length]; if (m === 'sweep' && ad > 120) m = 'blink'; if (m === 'call' && Game.foes.filter(f => !f.dead).length > 1) m = 'halo'; this.m = m; this.hits = 0; if (m === 'blink') { this.set('gone'); Fx.burst(this.x, this.y - 40, 26, 'gold', 0.6); Sound.play('arcane', 0.6, 0.7); } else { this.set('wind'); Sound.play('shock', 0.45, 0.8); } }
+      if (this.cd <= 0) { const order = this.rage ? ['blink', 'sweep', 'halo', 'pillars', 'sweep', 'call'] : ['sweep', 'halo', 'sweep', 'pillars', 'blink']; let m = order[this.seq++ % order.length]; if ((this.seq - 1) % order.length === 0) { this.order = order.slice(); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; } if (this.order[0] === this.m) this.order.push(this.order.shift()); } m = this.order[(this.seq - 1) % order.length] || m; if (m === 'sweep' && ad > 120) m = 'blink'; if (m === 'call' && Game.foes.filter(f => !f.dead).length > 1) m = 'halo'; this.m = m; this.hits = 0; if (m === 'blink') { this.set('gone'); Fx.burst(this.x, this.y - 40, 26, 'gold', 0.6); Sound.play('arcane', 0.6, 0.7); } else { this.set('wind'); Sound.play('shock', 0.45, 0.8); } }
     } else if (this.s === 'gone') { this.vx = 0; if (this.t > 0.42 * fast) { const side = H.x < 90 ? 1 : H.x > W - 90 ? -1 : -H.dir; this.x = clamp(H.x + side * 50, 30, W - 30); this.dir = H.x >= this.x ? 1 : -1; this.set('wind'); Fx.burst(this.x, this.y - 40, 26, 'gold', 0.6); Fx.ring(this.x, this.y - 36, 44, 'gold', 0.3); } }
     else if (this.s === 'wind') {
       this.vx *= Math.exp(-8 * dt); if (this.t < this.wind * 0.5) face(); const long = this.m === 'halo' || this.m === 'pillars' || this.m === 'call';

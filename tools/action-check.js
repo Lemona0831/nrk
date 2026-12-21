@@ -21,7 +21,7 @@ const play = ([games, dodge, who]) => {
       }
       Game.step(1 / 60); if (n % 30 === 0) Game.draw(); if (![h.x, h.y, h.hp].every(Number.isFinite)) throw new Error('값이 깨짐');
     }
-    out.push({ see: Game.stats.see, taken: Math.round(Game.stats.taken), boons: h.boons.size, room: Game.room.def.n, win: h.s !== 'dead' && !!Game.clear, t: Math.round(Game.stats.t) });
+    out.push({ see: Game.stats.see, taken: Math.round(Game.stats.taken), boons: h.boons.size, bag: h.bag.length, room: Game.room.def.n, win: h.s !== 'dead' && !!Game.clear, t: Math.round(Game.stats.t) });
   }
   return out;
 };
@@ -36,5 +36,5 @@ const reach = () => {
   const b = await chromium.launch(), p = await b.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); p.on('response', r => { if (r.status() >= 400 && !/favicon|\/cutscene\//.test(r.url())) err.push(r.status() + ' ' + r.url()); });
   await p.goto(`http://localhost:${srv.address().port}/action/index.html`); await p.evaluate(() => Sound.start()); await p.waitForTimeout(500);
   const map = await p.evaluate(reach); err.push(...map.bad); const runs = []; for (const who of WHO) runs.push([await p.evaluate(w => CLASSES[w].n, who), await p.evaluate(play, [N, DODGE, who])]); const snd = await p.evaluate(() => Object.keys(Sound.buf).length + '/' + (Object.keys(SND).length + SFXR.length)); await b.close(); srv.close();
-  for (const [n, res] of runs) { for (const r of res) console.log(`${n} ${r.win ? '완주' : '멈춤'} ${r.room} ${r.t}초, 피한 공격 ${r.see}, 받은 피해 ${r.taken}, 유산 ${r.boons}`); console.log(`${n} 완주 ${res.filter(r => r.win).length}/${N}`); } console.log(`뛰는 높이 ${map.jump}`); console.log(`효과음 ${snd}, 오류 ${err.length}`); err.forEach(e => console.log(e)); process.exit(err.length ? 1 : 0);
+  for (const [n, res] of runs) { for (const r of res) console.log(`${n} ${r.win ? '완주' : '멈춤'} ${r.room} ${r.t}초, 피한 공격 ${r.see}, 받은 피해 ${r.taken}, 유산 ${r.boons}, 장비 ${r.bag}`); console.log(`${n} 완주 ${res.filter(r => r.win).length}/${N}`); } console.log(`뛰는 높이 ${map.jump}`); console.log(`효과음 ${snd}, 오류 ${err.length}`); err.forEach(e => console.log(e)); process.exit(err.length ? 1 : 0);
 })();

@@ -159,6 +159,10 @@ const DRAW = {
     R.poly([...pt(-4, -4), ...pt(-2, -8), ...pt(8, -10), ...pt(14, -14), ...pt(15, 14), ...pt(8, 10), ...pt(-2, 8), ...pt(-4, 4)], (x, y) => { const v = -(x - bx) * s + (y - by) * c, u = (x - bx) * c + (y - by) * s; return Math.abs(u - 10) < 1 ? M.bell[0] : v * (c > 0 ? 1 : -1) < -5 ? M.bell[2] : v * (c > 0 ? 1 : -1) > 4 ? M.bell[0] : M.bell[1]; });
     R.ell(hx, hy, 3.6, 3.6, M.flesh);
   },
+  post(R) { // 판자로 막은 문
+    for (const x of [40, 54]) { R.rect(x, 18, 4, 50, M.wood[1]); R.rect(x + 3, 18, 1, 50, M.wood[2]); R.rect(x, 18, 1, 50, M.wood[0]); }
+    for (const [y, k] of [[24, 3], [35, -4], [46, 3], [57, -2]]) { R.poly([35, y + k, 63, y - k, 63, y - k + 6, 35, y + k + 6], (x, yy) => ((x * 3 + yy) % 11 === 0 ? M.wood[0] : (x + yy * 5) % 13 === 0 ? M.wood[2] : M.wood[1])); for (const x of [41, 56]) R.rect(x, y + 1, 2, 2, M.steel[1]); }
+  },
   abbot(R, st) {
     const ox = 80, oy = 104, br = st.s === 'broken', b = br ? 12 : -3 + Math.sin(st.w * 2.2) * 2.5, hit = st.s === 'hit', wind = st.s === 'wind', nx = ox + (hit ? 9 : wind ? -4 : 0), ny = oy - 56 + b, red = st.rage;
     // 부서진 후광
@@ -178,4 +182,4 @@ const DRAW = {
     R.limb(nx + 7, ny + 5, 4.4, hx, hy, 3.4, M.abbot); R.ell(hx, hy, 2.4, 2.4, M.bone);
   },
 };
-const RIGBOX = { zealot: [96, 80, 48, 68], hound: [96, 80, 48, 68], shield: [96, 80, 48, 68], gargoyle: [96, 80, 48, 68], priest: [96, 80, 48, 68], ringer: [168, 120, 80, 104], abbot: [176, 124, 80, 104] };
+const RIGBOX = { zealot: [96, 80, 48, 68], hound: [96, 80, 48, 68], shield: [96, 80, 48, 68], gargoyle: [96, 80, 48, 68], priest: [96, 80, 48, 68], post: [96, 80, 48, 68], ringer: [168, 120, 80, 104], abbot: [176, 124, 80, 104] };

@@ -42,7 +42,7 @@ function glow(r, color, steps = 5) {
 const Fx = {
   p: [], arcs: [], rings: [], ghosts: [], texts: [], lights: [], bolts: [], shake: 0, stop: 0, slow: 0, flash: 0, flashC: '#fff', zoomed: 0,
   reset() { for (const k of ['p', 'arcs', 'rings', 'ghosts', 'texts', 'lights', 'bolts']) this[k].length = 0; this.shake = this.stop = this.slow = this.flash = 0; },
-  hitstop(t) { this.stop = Math.max(this.stop, t); }, quake(n) { if (!CALM) this.shake = Math.max(this.shake, n); }, white(k, c = '#ffffff') { this.flash = CALM ? 0 : Math.min(0.5, k * 0.6); this.flashC = c; },
+  hitstop(t) { this.stop = Math.max(this.stop, t); }, quake(n) { if (!CALM) this.shake = Math.max(this.shake, n * Opt.shake / 100); }, white(k, c = '#ffffff') { this.flash = CALM || !Opt.flash ? 0 : Math.min(0.5, k * 0.6); this.flashC = c; },
   add(x, y, vx, vy, life, pal, o = {}) { if (this.p.length < 700) this.p.push({ x, y, vx, vy, t: 0, life, pal: PAL[pal], g: o.g || 0, r: o.r || 1, k: o.k || 'dot', drag: o.drag || 0, lit: o.lit }); },
   sparks(x, y, dir, n, pal = 'soul', pow = 1) { for (let i = 0; i < n; i++) { const a = (Math.random() - 0.5) * 1.7 + (dir < 0 ? Math.PI : 0), v = (70 + Math.random() * 260) * pow; this.add(x, y, Math.cos(a) * v, Math.sin(a) * v - 30, 0.14 + Math.random() * 0.24, pal, { k: 'line', drag: 4, g: 200, lit: 1 }); } },
   bleed(x, y, dir, n) { for (let i = 0; i < n; i++) this.add(x, y, dir * (20 + Math.random() * 150), -40 - Math.random() * 150, 1.4, 'blood', { g: 560, r: Math.random() < 0.3 ? 2 : 1, k: 'blood' }); },
@@ -53,7 +53,7 @@ const Fx = {
   ring(x, y, r, pal = 'soul', dur = 0.3, sq = 1) { this.rings.push({ x, y, r, pal: PAL[pal], t: 0, dur, sq }); },
   ghost(cv, x, y, dir, col, dur = 0.24) { const g = mkCanvas(cv.width, cv.height), c = g.getContext('2d'); c.drawImage(cv, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = col; c.fillRect(0, 0, g.width, g.height); this.ghosts.push({ cv: g, x, y, dir, t: 0, dur }); },
   light(x, y, r, c, dur) { this.lights.push({ x, y, r, c, t: 0, dur }); },
-  num(x, y, v, pal = 'soul') { this.texts.push({ x: x + (Math.random() - 0.5) * 12, y, v: String(Math.round(v)), pal: PAL[pal], t: 0 }); },
+  num(x, y, v, pal = 'soul') { if (Opt.nums) this.texts.push({ x: x + (Math.random() - 0.5) * 12, y, v: String(Math.round(v)), pal: PAL[pal], t: 0 }); },
   tick(dt) {
     for (const p of this.p) {
       p.t += dt; p.vy += p.g * dt; if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; } p.x += p.vx * dt; p.y += p.vy * dt;
