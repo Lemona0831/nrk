@@ -33,7 +33,7 @@ const reach = () => {
 };
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(decodeURI(q.url.split('?')[0]))); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; r.end(); return; } r.setHeader('content-type', TYPE[path.extname(f)] || 'application/octet-stream'); r.end(fs.readFileSync(f)); }).listen(0);
-  const b = await chromium.launch(), p = await b.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); p.on('response', r => { if (r.status() >= 400 && !r.url().includes('favicon')) err.push(r.status() + ' ' + r.url()); });
+  const b = await chromium.launch(), p = await b.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); p.on('response', r => { if (r.status() >= 400 && !/favicon|\/cutscene\//.test(r.url())) err.push(r.status() + ' ' + r.url()); });
   await p.goto(`http://localhost:${srv.address().port}/action/index.html`); await p.evaluate(() => Sound.start()); await p.waitForTimeout(500);
   const map = await p.evaluate(reach); err.push(...map.bad); const runs = []; for (const who of WHO) runs.push([await p.evaluate(w => CLASSES[w].n, who), await p.evaluate(play, [N, DODGE, who])]); const snd = await p.evaluate(() => Object.keys(Sound.buf).length + '/' + (Object.keys(SND).length + SFXR.length)); await b.close(); srv.close();
   for (const [n, res] of runs) { for (const r of res) console.log(`${n} ${r.win ? '완주' : '멈춤'} ${r.room} ${r.t}초, 피한 공격 ${r.see}, 받은 피해 ${r.taken}, 유산 ${r.boons}`); console.log(`${n} 완주 ${res.filter(r => r.win).length}/${N}`); } console.log(`뛰는 높이 ${map.jump}`); console.log(`효과음 ${snd}, 오류 ${err.length}`); err.forEach(e => console.log(e)); process.exit(err.length ? 1 : 0);

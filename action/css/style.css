@@ -54,3 +54,4 @@ body.touch:not([data-mode=play]) #pad { display: none; }
 #ways { display: grid; grid-template-columns: repeat(2, minmax(0, 330px)); gap: 24px; } #ways button { display: grid; gap: 8px; align-content: start; padding: 0 0 16px; font-weight: 400; } #ways canvas { width: 100%; image-rendering: pixelated; display: block; } #ways b { font-size: 22px; } #ways span { padding: 0 12px; } #ways [data-rough] { background: #2d1226; box-shadow: 0 -3px 0 #ff5c76, 0 3px 0 #3a0a1c, 3px 0 0 #78102f, -3px 0 0 #78102f; }
 @media (max-width: 640px) { #ways { grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 330px; gap: 18px; } }
 @media (orientation: landscape) and (max-height: 520px) { #ways { grid-template-columns: repeat(2, minmax(0, 230px)); } #ways button { gap: 4px; padding-bottom: 8px; } #title { gap: 8px; } #title h1 { font-size: 40px; } }
+.cutsc button { box-shadow: none; } /* 컷신의 건너뛰기에 게임 단추 테두리가 묻지 않게 */
