@@ -1,0 +1,34 @@
+'use strict';
+/* 액션판 자동 플레이 점검. 조작 입력만 써서 여섯 방을 끝까지 가고, 오류와 완주를 센다. Playwright 필요.
+   실행: node tools/action-check.js [판 수] [피하는 비율 0~1] */
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..'), N = +process.argv[2] || 8, DODGE = process.argv[3] === undefined ? 0.5 : +process.argv[3];
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.mp3': 'audio/mpeg' };
+const play = ([games, dodge]) => {
+  Game.headless = true; const real = window.setTimeout; window.setTimeout = (f, t) => (t > 1000 ? 0 : real(f, t)); // 끝 화면으로 넘기지 않고 직접 센다
+  const out = [];
+  for (let q = 0; q < games; q++) {
+    Game.begin(); let n = 0, wait = 0; const h = Game.hero, I = Input, hold = (k, v) => { if (v) { if (!I.held[k]) I.press(k); } else I.release(k); };
+    for (; n < 60 * 600 && h.s !== 'dead' && !(Game.clear && Game.room.def.boss); n++, wait--) {
+      if (Game.mode === 'boon') { const b = document.querySelectorAll('#cards button'); b[Math.floor(Math.random() * b.length)].click(); continue; }
+      for (const k of ['atk', 'jump', 'dash', 'skill', 'heal']) I.release(k);
+      const f = Game.foes.slice().sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], tx = f ? f.x : Game.room.def.camp && !Game.rested ? Game.room.w / 2 : Game.clear ? Game.room.w : h.x, dx = tx - h.x, ad = Math.abs(dx);
+      hold('r', dx > (f ? 38 : 3)); hold('l', dx < (f ? -38 : -3));
+      if (f) {
+        const near = (z, r) => Math.abs(z.x - h.x) < r, danger = Game.foes.some(e => e.s === 'wind' && e.t > e.wind - 0.09 && near(e, e.big ? 110 : 80)) || Game.shots.some(s => !s.mine && near(s, 34)) || Game.zones.some(z => !z.mine && z.k !== 'fire' && near(z, 26));
+        if (danger && wait <= 0 && Math.random() < dodge) { wait = 16; I.press(Game.zones.some(z => z.k === 'wave') ? 'jump' : 'dash'); }
+        if (h.hp < 40 && h.flasks && ad > 90) I.press('heal'); else if (ad < 50 && n % 14 === 0) { if (Math.sign(dx) !== h.dir) hold(dx > 0 ? 'r' : 'l', true); I.press('atk'); } else if (h.leg > 1 && ad < 170 && n % 7 === 0) I.press('skill');
+      }
+      Game.step(1 / 60); if (n % 30 === 0) Game.draw(); if (![h.x, h.y, h.hp].every(Number.isFinite)) throw new Error('값이 깨짐');
+    }
+    out.push({ room: Game.room.def.n, win: h.s !== 'dead' && !!Game.clear, t: Math.round(Game.stats.t) });
+  }
+  return out;
+};
+(async () => {
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(decodeURI(q.url.split('?')[0]))); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; r.end(); return; } r.setHeader('content-type', TYPE[path.extname(f)] || 'application/octet-stream'); r.end(fs.readFileSync(f)); }).listen(0);
+  const b = await chromium.launch(), p = await b.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); p.on('response', r => { if (r.status() >= 400 && !r.url().includes('favicon')) err.push(r.status() + ' ' + r.url()); });
+  await p.goto(`http://localhost:${srv.address().port}/action/index.html`); await p.evaluate(() => Sound.start()); await p.waitForTimeout(500);
+  const res = await p.evaluate(play, [N, DODGE]), snd = await p.evaluate(() => Object.keys(Sound.buf).length + '/' + Object.keys(SND).length); await b.close(); srv.close();
+  for (const r of res) console.log(`${r.win ? '완주' : '멈춤'} ${r.room} ${r.t}초`); console.log(`완주 ${res.filter(r => r.win).length}/${N}, 효과음 ${snd}, 오류 ${err.length}`); err.forEach(e => console.log(e)); process.exit(err.length ? 1 : 0);
+})();

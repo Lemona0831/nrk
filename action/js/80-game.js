@@ -1,0 +1,91 @@
+/* 진행: 화면 크기, 카메라, 빛, 방 넘어가기, 유산 고르기, 표시 */
+'use strict';
+const $ = id => document.getElementById(id);
+const SAVE = 'nrk_action_v1';
+const Game = {
+  mode: 'title', time: 0, foes: [], shots: [], zones: [], room: null, hero: null, cam: { x: 0, y: 0 }, W: 480, H: 270, focus: 0, taught: {}, fade: 0, stats: {}, wave: 0, waveT: 0, clear: 0, headless: false,
+  init() {
+    this.cv = $('game'); this.c = this.cv.getContext('2d'); this.lit = mkCanvas(8, 8); this.lc = this.lit.getContext('2d'); this.resize(); new ResizeObserver(() => { this.resize(); this.snap = 1; }).observe($('stage')); bindTouch();
+    this.hero = new Hero(); this.stats = this.newStats(); this.room = new Room(0); this.hero.x = 300; this.cam.x = 90;
+    $('start').onclick = () => { Sound.start(); this.begin(); }; $('resume').onclick = () => this.resume(); $('again').onclick = () => { Sound.start(); this.begin(); }; $('pauseb').onclick = () => (this.mode === 'pause' ? this.resume() : this.pause()); $('mute').onclick = () => { Sound.mute(!Sound.muted); $('mute').textContent = Sound.muted ? '소리 켜기' : '소리 끄기'; }; $('quit').onclick = () => { this.show('title'); this.mode = 'title'; Sound.bgm(''); };
+    addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') { if (this.mode === 'play') this.pause(); else if (this.mode === 'pause') this.resume(); } if (this.mode === 'boon' && /^Digit[123]$/.test(e.code)) { const b = document.querySelectorAll('#cards button')[+e.code[5] - 1]; if (b) b.click(); } if (e.code === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (this.mode === 'title') $('start').click(); else if (this.mode === 'over' || this.mode === 'win') $('again').click(); } });
+    this.best(); let last = performance.now(), acc = 0; const loop = now => { if (!this.headless) { acc = Math.min(0.1, acc + (now - last) / 1000); while (acc >= 1 / 60) { this.step(1 / 60); acc -= 1 / 60; } this.draw(); } last = now; requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  },
+  newStats: () => ({ kills: 0, see: 0, exec: 0, dealt: 0, taken: 0, t: 0 }),
+  best() { let b = null; try { b = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { /* 저장을 못 쓰는 브라우저 */ } $('best').textContent = b && b.win ? `가장 빠른 완주 ${this.clock(b.win)}` : b && b.room ? `가장 깊이 내려간 곳 ${ROOMS[b.room].n}` : ''; return b || {}; },
+  save(o) { const b = this.best(); if (o.win) b.win = Math.min(b.win || 1e9, o.win); if (o.room) b.room = Math.max(b.room || 0, o.room); try { localStorage.setItem(SAVE, JSON.stringify(b)); } catch (e) { /* 없어도 놀 수 있다 */ } this.best(); },
+  clock: t => `${Math.floor(t / 60)}분 ${Math.floor(t % 60)}초`,
+  resize() {
+    const st = $('stage'), r = st.getBoundingClientRect(), d = window.devicePixelRatio || 1, port = r.width < r.height * 1.05, w = r.width * d, h = r.height * d; let k = port ? Math.round(w / 280) : Math.round(h / 270); k = Math.max(1, k); while (w / k > 680) k++; while (h / k > ROOM_H) k++;
+    this.W = Math.ceil(w / k); this.H = Math.ceil(h / k); this.k = k / d; this.cv.width = this.lit.width = this.W; this.cv.height = this.lit.height = this.H; this.cv.style.width = this.W * this.k + 'px'; this.cv.style.height = this.H * this.k + 'px'; document.documentElement.style.setProperty('--s', this.k + 'px'); this.c.imageSmoothingEnabled = false;
+    this.foot = document.body.classList.contains('touch') && w > h && r.height < 520 ? Math.round(this.H * 0.37) : this.H > 300 ? 58 : 44; // 바닥 아래 여백: 가로 휴대폰은 단추 위로 싸움터를 올린다
+  },
+  show(id) { for (const e of document.querySelectorAll('.screen')) e.hidden = e.id !== id; document.body.dataset.mode = id || 'play'; if (id) Input.clear(); },
+  begin() { this.hero = new Hero(); this.stats = this.newStats(); this.taught = {}; this.enter(0); },
+  enter(i) {
+    this.room = new Room(i); const d = this.room.def; this.foes = []; this.shots = []; this.zones = []; Fx.reset(); const h = this.hero; h.x = 46; h.y = GROUND; h.vx = 0; h.dir = 1; h.set('idle'); for (const k in h.tails) h.tails[k].p = null; if (h.has('ward')) h.ward = 2; this.wave = 0; this.waveT = 1; this.clear = d.waves.length ? 0 : 1; this.rested = 0; this.cam.x = 0; this.fade = 1; this.focus = 0; this.mode = 'play'; this.show(''); this.save({ room: i }); Sound.bgm(d.bgm || (d.camp ? 'title' : 'ch1_dungeon'));
+    this.say(d.n, 2.2, 'big'); $('hint').textContent = i === 0 ? (document.body.classList.contains('touch') ? '왼쪽 원으로 움직이고 오른쪽 단추로 싸웁니다' : '이동 A D · 점프 Space · 베기 J · 대시 K · 유산 기술 L · 플라스크 Q') : d.camp ? '불가에 서면 생명력과 플라스크가 찹니다. 오른쪽 끝으로 가면 보스입니다' : '';
+  },
+  say(t, dur = 1.1, cls = '') { const e = $('say'); e.textContent = t; e.className = cls; void e.offsetWidth; e.classList.add('on'); clearTimeout(this.sayT); this.sayT = setTimeout(() => e.classList.remove('on'), dur * 1000); },
+  pause() { this.mode = 'pause'; this.show('pause'); $('mine').innerHTML = ''; for (const id of this.hero.boons) { const b = BOONS.find(x => x.id === id), li = document.createElement('li'); li.textContent = `${b.n}: ${b.d}`; $('mine').append(li); } if (Sound.music) Sound.music.pause(); $('resume').focus(); },
+  resume() { this.mode = 'play'; this.show(''); if (Sound.music) Sound.music.play().catch(() => {}); },
+  onScreen(x) { return x > this.cam.x - 10 && x < this.cam.x + this.W + 10; },
+  boon() {
+    this.mode = 'boon'; this.show('boon'); const pool = BOONS.filter(b => !this.hero.has(b.id)), pick = []; while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); const box = $('cards'); box.innerHTML = '';
+    for (const b of pick) { const e = document.createElement('button'); e.type = 'button'; e.dataset.b = b.b; const cv = mkCanvas(16, 16); sigil(cv.getContext('2d'), b.id); const n = document.createElement('b'), d = document.createElement('span'), g = document.createElement('i'); n.textContent = b.n; d.textContent = b.d; g.textContent = b.b; e.append(cv, n, g, d); e.onclick = () => { this.hero.boons.add(b.id); if (b.id === 'vessel') { this.hero.maxLeg++; this.hero.leg = this.hero.maxLeg; } Sound.play('level', 0.7); this.enter(this.room.i + 1); }; box.append(e); }
+  },
+  lose() { setTimeout(() => { if (this.hero.s !== 'dead') return; this.mode = 'over'; this.end('쓰러졌습니다', `${this.room.def.n}에서 멈췄습니다. 이 힘은 다음에 내려올 이의 유산이 됩니다.`); Sound.bgm(''); }, 1700); },
+  win() { this.mode = 'win'; this.save({ win: this.stats.t }); Sound.bgm('finished'); this.end('수도원장이 쓰러졌습니다', '제단 아래로 더 깊은 계단이 열립니다.'); },
+  end(t, s) { this.show('over'); $('overt').textContent = t; $('overs').textContent = s; const S = this.stats, rows = [['걸린 시간', this.clock(S.t)], ['쓰러뜨린 적', S.kills], ['간파', S.see], ['처형', S.exec], ['받은 피해', Math.round(S.taken)]]; $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); $('again').focus(); },
+  step(dt0) {
+    if (this.mode === 'title') { this.time += dt0; this.hero.ground = true; this.hero.t += dt0; this.hero.tail(dt0); if (Math.random() < 0.1) Fx.embers(this.cam.x + Math.random() * this.W, GROUND, 1, 'fire', 60, 1); Fx.tick(dt0); return; }
+    if (this.mode !== 'play') return; Input.tick(dt0); if (Fx.stop > 0) { Fx.stop -= dt0; Fx.shake = Math.max(0, Fx.shake - dt0 * 10); return; }
+    let dt = dt0; if (Fx.slow > 0) { Fx.slow -= dt0; dt *= 0.28; } this.time += dt; this.stats.t += dt0; this.fade = Math.max(0, this.fade - dt0 * 2.2); this.focus = Math.max(0, this.focus - dt0);
+    const h = this.hero; h.update(Fx.slow > 0 && h.s !== 'dead' && h.s !== 'exec' ? dt * 1.7 : dt); for (const f of this.foes) if (!f.dead) f.update(dt); for (const s of this.shots) if (!s.dead) s.update(dt); for (const z of this.zones) zoneTick(z, dt); Fx.tick(dt);
+    this.foes = this.foes.filter(f => !f.dead); this.shots = this.shots.filter(s => !s.dead); this.zones = this.zones.filter(z => z.t < z.dur); if (Math.random() < 0.16) Fx.add(this.cam.x + Math.random() * this.W, this.cam.y + Math.random() * this.H, 6, this.room.dark ? -26 : 9, 2.4, this.room.dark ? 'blood' : 'dust', { g: this.room.dark ? -10 : 0 });
+    const D = this.room.def; if (!this.clear && !this.foes.length && h.s !== 'dead') { this.waveT -= dt; if (this.waveT <= 0) { if (this.wave < D.waves.length) { this.spawn(D.waves[this.wave++]); this.waveT = 0.9; } else { this.clear = 1; if (D.boss) { setTimeout(() => this.win(), 1500); } else { this.say('길이 열렸습니다', 1.6); $('hint').textContent = '오른쪽 끝으로 가면 앞서 내려간 이의 유산을 고릅니다'; Sound.play('level', 0.5); } } } }
+    if (D.camp && Math.abs(h.x - this.room.w / 2) < 46 && !this.rested) { this.rested = 1; h.hp = h.maxhp; h.flasks = HERO.flasks; h.leg = h.maxLeg; Sound.play('heal', 1); Fx.ring(h.x, h.y - 18, 60, 'gold', 0.6); Fx.embers(h.x, h.y - 10, 30, 'gold', 40); this.say('숨을 골랐습니다', 1.6); }
+    if (this.clear && !D.boss && h.x > this.room.w - 26 && h.s !== 'dead') { if (D.camp) this.enter(this.room.i + 1); else this.boon(); }
+    const look = this.focus > 0 && h.exec ? (h.x + h.exec.x) / 2 : h.x + h.dir * 26, tx = clamp(look - this.W / 2, 0, Math.max(0, this.room.w - this.W)), base = GROUND + this.foot - this.H, ty = Math.max(0, Math.min(base, h.y - this.H * 0.55)); this.cam.x += (tx - this.cam.x) * Math.min(1, 6 * dt0); this.cam.y += (ty - this.cam.y) * Math.min(1, 7 * dt0); if (this.fade > 0.95 || this.snap) { this.snap = 0; this.cam.x = tx; this.cam.y = ty; }
+  },
+  spawn(list) { const h = this.hero; list.forEach((id, i) => { const side = i % 2 ? -1 : 1; let x = FOES[id].big ? this.room.w * 0.62 : h.x + side * (110 + i * 34); if (x < 30 || x > this.room.w - 30) x = h.x - side * (110 + i * 34); this.foes.push(new Foe(id, clamp(x, 30, this.room.w - 30))); }); if (FOES[list[0]].big) this.say(FOES[list[0]].n, 2, 'big'); },
+  light(x, y, r, col, a = 1) { this.lc.globalAlpha = a; this.lc.drawImage(glow(r, col), Math.round(x - this.vx - r), Math.round(y - this.vy - r)); },
+  draw() {
+    const c = this.c, W = this.W, H = this.H, h = this.hero, q = Math.round(Fx.shake); if (this.mode === 'title') { this.cam.y = Math.max(0, GROUND + this.foot - H); this.cam.x = clamp(h.x - W * (W > 360 ? 0.72 : 0.6), 0, Math.max(0, this.room.w - W)); }
+    const jx = q ? Math.round((Math.random() - 0.5) * q) : 0, jy = q ? Math.round((Math.random() - 0.5) * q) : 0, cx = (this.vx = Math.round(this.cam.x) + jx), cy = (this.vy = Math.round(this.cam.y) + jy);
+    c.fillStyle = '#08070d'; c.fillRect(0, 0, W, H); this.room.back(c, cx, cy, W, H, this.time);
+    for (const e of [h, ...this.foes]) { if (e.s === 'gone') continue; const w = e.w + 5; c.fillStyle = 'rgba(4,3,10,.55)'; c.fillRect(Math.round(e.x - cx - w), GROUND - cy, w * 2, 2); c.fillRect(Math.round(e.x - cx - w + 3), GROUND + 2 - cy, w * 2 - 6, 1); }
+    // 빛: 배경에 어두운 색을 곱하고 불빛만 밝힌다
+    const L = this.lc, dk = this.room.dark; L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.fillStyle = dk ? '#6e3f52' : this.room.def.camp ? '#5c5c8c' : '#8f90bc'; L.fillRect(0, 0, W, H); L.globalCompositeOperation = 'lighter';
+    this.light(h.x, h.y - 20, 96, dk ? '#a89aa8' : '#8a8aa0', 0.75); for (const w of this.room.win) { const x = w[0] - Math.round(this.cam.x * 0.62) - 60 + cx; if (x > cx - 110 && x < cx + W + 110) this.light(x, w[1], 100, dk ? '#803048' : '#5a74b8', 0.55); }
+    if (!dk) for (const [x, y] of this.room.cand) if (x > cx - 60 && x < cx + W + 60) this.light(x, y, 44, '#c8772e', 0.42 + Math.sin(this.time * 11 + x) * 0.06); if (this.room.def.camp) this.light(this.room.w / 2, GROUND - 16, 170, '#ff9a3e', 0.9 + Math.sin(this.time * 13) * 0.08);
+    for (const l of Fx.lights) this.light(l.x, l.y, l.r, l.c, 1 - l.t / l.dur); for (const s of this.shots) this.light(s.x, s.y, 40, PAL[s.pal][3], 0.8); for (const z of this.zones) if (z.k !== 'wave' && z.t > (z.warn || 0)) this.light(z.x, z.y - (z.k === 'pillar' ? 40 : 6), z.k === 'pillar' ? 80 : 34, '#ff8a2e', 0.6); for (const f of this.foes) if (f.id === 'priest' && f.s !== 'broken') this.light(f.x + f.dir * 9, f.y - 46, 46, '#ff9a3e', 0.7); else if (f.boss && f.s !== 'gone') this.light(f.x, f.y - 62, 90, f.rage ? '#d8344c' : '#c08a3a', 0.6);
+    c.globalCompositeOperation = 'multiply'; c.drawImage(this.lit, 0, 0); c.globalCompositeOperation = 'source-over';
+    this.room.flames(c, cx, cy, this.time);
+    // 싸우는 이들은 어둠에 묻히지 않게 빛을 곱한 뒤에 그린다
+    Fx.ghosts.forEach(g => { c.globalAlpha = (1 - g.t / g.dur) * 0.6; blit(c, g.cv, g.x - cx, g.y - cy, g.dir, g.o ? g.o[0] : 56, g.o ? g.o[1] : 70); }); c.globalAlpha = 1;
+    for (const f of this.foes) f.draw(c, cx, cy); h.draw(c, cx, cy);
+    for (const z of this.zones) zoneDraw(z, c, cx, cy); for (const s of this.shots) s.draw(c, cx, cy); Fx.draw(c, cx, cy);
+    c.globalCompositeOperation = 'lighter'; for (const a of Fx.arcs) { c.globalAlpha = (1 - a.t / a.dur) * 0.28; c.drawImage(glow(56, '#7df3ff'), Math.round(a.x - cx - 56), Math.round(a.y - cy - 56)); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    c.drawImage(this.room.fore, -Math.round(cx * 1.35), -cy);
+    if (this.clear && !this.room.def.boss && this.mode === 'play') { const x = Math.min(W - 16, this.room.w - 20 - cx) + Math.round(Math.sin(this.time * 6) * 2), y = GROUND - cy - 26; c.fillStyle = '#ffc23d'; for (let i = 0; i < 6; i++) c.fillRect(x + i, y - 5 + i, 1, 11 - i * 2); }
+    if (Fx.flash > 0) { c.globalAlpha = Math.min(0.85, Fx.flash); c.fillStyle = Fx.flashC; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+    if (this.focus > 0) { const b = Math.round(Math.min(1, this.focus * 5) * H * 0.09); c.fillStyle = '#08070d'; c.fillRect(0, 0, W, b); c.fillRect(0, H - b, W, b); }
+    if (this.fade > 0) { c.fillStyle = '#08070d'; const n = 16; for (let y = 0; y < H; y += n) for (let x = 0; x < W; x += n) { const s = Math.round(clamp(this.fade * 2.2 - x / W, 0, 1) * n); if (s) c.fillRect(x + ((n - s) >> 1), y + ((n - s) >> 1), s, s); } }
+    if (this.mode !== 'title') this.hud.draw(c, W, H);
+  },
+  hud: {
+    n: 0, lag: 100, blag: 0, nudge() { this.n = 1; },
+    draw(c, W, H) {
+      const h = Game.hero, x = 10, y = 10, w = Math.min(120, Math.round(W * 0.36)); this.lag += (h.hp - this.lag) * 0.06; this.n = Math.max(0, this.n - 0.06); const bar = (x, y, w, hh, v, lag, a, b) => { c.fillStyle = '#08070d'; c.fillRect(x - 2, y - 2, w + 4, hh + 4); c.fillStyle = '#6a6ca3'; c.fillRect(x - 1, y - 1, w + 2, hh + 2); c.fillStyle = '#17162b'; c.fillRect(x, y, w, hh); c.fillStyle = '#fff0b8'; c.fillRect(x, y, Math.max(0, Math.round(w * lag)), hh); c.fillStyle = a; c.fillRect(x, y, Math.max(0, Math.round(w * v)), hh); c.fillStyle = b; c.fillRect(x, y, Math.max(0, Math.round(w * v)), 1); };
+      bar(x, y, w, 6, h.hp / h.maxhp, Math.max(h.hp, this.lag) / h.maxhp, '#cf1f48', '#ff5c76');
+      for (let i = 0; i < h.maxLeg; i++) { const ox = x + 5 + i * 15 + (this.n ? Math.round(Math.sin(this.n * 40) * 2) : 0), oy = y + 17, on = i < h.leg; const dia = (r, col) => { c.fillStyle = col; for (let j = -r; j <= r; j++) c.fillRect(ox - (r - Math.abs(j)), oy + j, (r - Math.abs(j)) * 2 + 1, 1); }; dia(6, '#08070d'); dia(5, this.n ? '#ff5c76' : '#6a6ca3'); dia(4, on ? '#3b9fd8' : '#17162b'); if (on) { dia(3, '#7df3ff'); dia(1, '#ffffff'); } else if (i === h.leg) { c.fillStyle = '#3b9fd8'; const f = Math.round(h.hits / HERO.hitsPer * 7); for (let j = 0; j < f; j++) { const yy = 3 - j; c.fillRect(ox - (3 - Math.abs(yy)), oy + yy, (3 - Math.abs(yy)) * 2 + 1, 1); } } }
+      for (let i = 0; i < HERO.flasks; i++) { const fx = x + w - 6 - i * 11, fy = y + 12; c.fillStyle = '#08070d'; c.fillRect(fx - 1, fy - 1, 8, 12); c.fillStyle = '#d6c5a2'; c.fillRect(fx + 2, fy, 2, 3); c.fillStyle = '#6a6ca3'; c.fillRect(fx, fy + 3, 6, 7); c.fillStyle = i < h.flasks ? '#ffb52e' : '#17162b'; c.fillRect(fx + 1, fy + 4, 4, 5); }
+      const b = Game.foes.find(f => f.big); if (b) { const bw = Math.min(260, W - 40), bx = Math.round((W - bw) / 2), by = H - 16; if (this.bf !== b) { this.bf = b; this.blag = 1; } this.blag += (b.hp / b.maxhp - this.blag) * 0.05; bar(bx, by, bw, 5, b.hp / b.maxhp, Math.max(this.blag, b.hp / b.maxhp), '#cf1f48', '#ff5c76'); c.fillStyle = '#08070d'; c.fillRect(bx, by + 7, bw, 3); c.fillStyle = b.s === 'broken' ? '#ffffff' : '#ffc23d'; c.fillRect(bx, by + 8, Math.round(bw * (b.s === 'broken' ? 1 : b.brk / b.brkMax)), 2); } $('bossn').textContent = b ? b.n : '';
+    },
+  },
+};
+/* 유산 문장: 16×16 */
+const SIG = { crescent: ['..rr', '.rR.', 'rR..', 'rRr.'], thirst: ['.r..', '.rr.', 'rRRr', '.rr.'], butcher: ['r..r', '.RR.', '.RR.', 'r..r'], ignite: ['.f..', '.Ff.', 'fFFf', '.ff.'], trail: ['...f', 'f.fF', 'FfFf', 'ffff'], pillar: ['f.f.', 'F.Ff', 'F.FF', 'ffff'], ward: ['ssss', 'sSSs', 'sSSs', '.ss.'], shard: ['s..s', '.S..', '..Ss', 's...'], surge: ['s..S', '.sS.', '.Ss.', 'S..s'], twice: ['w.w.', '.w.w', '.w.w', 'w.w.'], heavy: ['wwww', 'wWWw', '.ww.', '.ww.'], vessel: ['s..s', 'sSSs', 'sSSs', '.ss.'] };
+function sigil(c, id) { const P = { r: '#cf1f48', R: '#ff8c96', f: '#ff6a1f', F: '#ffe27a', s: '#3b9fd8', S: '#c9f7ff', w: '#8583a6', W: '#ffffff' }; SIG[id].forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { c.fillStyle = P[ch]; c.fillRect(x * 4, y * 4, 4, 4); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(x * 4, y * 4, 4, 1); c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x * 4, y * 4 + 3, 4, 1); } })); }
+Game.init();

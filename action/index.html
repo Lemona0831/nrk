@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>나락의 심연</title>
+<meta name="claude:search" content="나락의 심연: 저주받은 수도원을 내려가며 싸우는 픽셀 아트 액션 로그라이크. 은발의 마검사로 베고, 대시로 공격을 간파하고, 무너진 적을 처형한다. 방 여섯 개와 보스가 있는 시제품. 키보드, 터치, 게임패드로 조작한다.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#08070d">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-mode="title">
+<main id="stage">
+  <canvas id="game" aria-label="게임 화면"></canvas>
+  <p id="say" role="status"></p>
+  <p id="bossn"></p>
+  <p id="hint"></p>
+  <button id="pauseb" type="button" aria-label="멈춤"><i></i><i></i></button>
+  <section class="screen" id="title">
+    <h1>나락의 심연</h1>
+    <p>앞서 내려간 이들의 힘을 이어받아<br>수도원 아래로 내려갑니다.</p>
+    <button id="start" type="button">내려가기</button>
+    <p id="best"></p>
+  </section>
+  <section class="screen" id="boon" hidden>
+    <h2>누구의 유산을 잇겠습니까</h2>
+    <div id="cards"></div>
+  </section>
+  <section class="screen" id="pause" hidden>
+    <h2>멈춤</h2>
+    <ul id="mine"></ul>
+    <p class="keys">이동 A D · 점프 Space · 베기 J · 대시 K<br>유산 기술 L · 플라스크 Q</p>
+    <p>베면 유산이 차고, 유산으로 기술을 씁니다. 공격이 닿기 직전에 대시하면 간파합니다. 노란 막대가 가득 찬 적은 무너지고, 가까이서 베면 처형합니다.</p>
+    <div class="row"><button id="resume" type="button">계속</button><button id="mute" type="button">소리 끄기</button><button id="quit" type="button">처음으로</button></div>
+  </section>
+  <section class="screen" id="over" hidden>
+    <h2 id="overt"></h2>
+    <p id="overs"></p>
+    <dl id="stats"></dl>
+    <button id="again" type="button">다시 내려가기</button>
+  </section>
+</main>
+<div id="pad" aria-hidden="true">
+  <div id="stick"><div id="nub"></div></div>
+  <div id="keys">
+    <div data-k="heal" class="k-heal">플라스크</div><div data-k="skill" class="k-skill">유산</div>
+    <div data-k="dash" class="k-dash">대시</div><div data-k="jump" class="k-jump">점프</div><div data-k="atk" class="k-atk">베기</div>
+  </div>
+</div>
+<script src="js/10-pixel.js"></script>
+<script src="js/20-input-audio.js"></script>
+<script src="js/30-rig.js"></script>
+<script src="js/40-fx.js"></script>
+<script src="js/50-rooms.js"></script>
+<script src="js/60-player.js"></script>
+<script src="js/70-foes.js"></script>
+<script src="js/80-game.js"></script>
+</body>
+</html>
