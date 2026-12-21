@@ -3,7 +3,7 @@
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches; // 움직임 줄이기를 켠 사람에게는 번쩍임과 흔들림을 끈다
 const PAL = {
   soul: ['#ffffff', '#c9f7ff', '#7df3ff', '#3b9fd8', '#28508f'], blood: ['#ff8c96', '#ff3d58', '#cf1f48', '#78102f', '#3a0a1c'],
-  fire: ['#fffbe0', '#ffe27a', '#ffb52e', '#ff6a1f', '#a02a18'], gold: ['#ffffff', '#fff0b8', '#ffc23d', '#c08a3a', '#6b4320'], dust: ['#a7a5c4', '#8583a6', '#625f85', '#46436a', '#2f2c4c'],
+  fire: ['#fffbe0', '#ffe27a', '#ffb52e', '#ff6a1f', '#a02a18'], mist: ['#d9b8ff', '#b58cff', '#7a5fc0', '#4b3a75', '#241a3a'], gold: ['#ffffff', '#fff0b8', '#ffc23d', '#c08a3a', '#6b4320'], dust: ['#a7a5c4', '#8583a6', '#625f85', '#46436a', '#2f2c4c'],
 };
 /* 초승달 칼자국: 종류마다 다섯 장을 미리 그려 둔다 */
 const ARCS = {};

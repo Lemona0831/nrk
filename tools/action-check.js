@@ -1,5 +1,5 @@
 'use strict';
-/* 액션판 자동 플레이 점검. 조작 입력만 써서 여섯 방을 끝까지 가고, 오류와 완주를 센다. Playwright 필요.
+/* 액션판 자동 플레이 점검. 조작 입력만 써서 모든 방을 끝까지 가고, 오류와 완주를 센다. Playwright 필요.
    실행: node tools/action-check.js [판 수] [피하는 비율 0~1] [spellblade | warden] */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), N = +process.argv[2] || 8, DODGE = process.argv[3] === undefined ? 0.5 : +process.argv[3], WHO = process.argv[4] ? [process.argv[4]] : ['spellblade', 'warden'];
@@ -12,10 +12,10 @@ const play = ([games, dodge, who]) => {
     for (; n < 60 * 600 && h.s !== 'dead' && !(Game.clear && Game.room.def.boss); n++, wait--) {
       if (Game.mode === 'boon' || Game.mode === 'path') { const b = document.querySelectorAll(Game.mode === 'boon' ? '#cards button' : '#ways button'); b[Math.floor(Math.random() * b.length)].click(); continue; }
       for (const k of ['atk', 'jump', 'dash', 'skill', 'heal']) if (k !== 'dash' || --hold0 <= 0) I.release(k);
-      const f = Game.foes.slice().sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], tx = f ? f.x : Game.room.def.camp && !Game.rested ? Game.room.w / 2 : Game.clear ? Game.room.w : h.x, dx = tx - h.x, ad = Math.abs(dx);
+      const f = Game.foes.filter(e => !e.hid()).concat(Game.foes.some(e => !e.hid()) ? [] : Game.foes).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0], tx = f ? f.x : Game.room.def.camp && !Game.rested ? Game.room.w / 2 : Game.clear ? Game.room.w : h.x, dx = tx - h.x, ad = Math.abs(dx);
       hold('r', dx > (f ? 38 : 3)); hold('l', dx < (f ? -38 : -3));
       if (f) {
-        const near = (z, r) => Math.abs(z.x - h.x) < r, danger = Game.foes.some(e => e.s === 'wind' && e.t > e.wind - 0.09 && near(e, e.big ? 110 : 80)) || Game.shots.some(s => !s.mine && near(s, 34)) || Game.zones.some(z => !z.mine && z.k !== 'fire' && near(z, 26)) || (h.kind.guard && Game.foes.some(e => e.s === 'hit' && e.fly && near(e, 50)));
+        const near = (z, r) => Math.abs(z.x - h.x) < r, danger = Game.foes.some(e => e.s === 'wind' && e.t > e.wind - 0.09 && near(e, e.big || e.reach > 60 ? 110 : 80)) || Game.shots.some(s => !s.mine && near(s, 34)) || Game.zones.some(z => !z.mine && z.k !== 'fire' && z.k !== 'mist' && near(z, 26)) || (h.kind.guard && Game.foes.some(e => e.s === 'hit' && e.fly && near(e, 50)));
         if (danger && wait <= 0 && Math.random() < dodge) { wait = 16; hold0 = h.kind.guard ? 14 : 0; I.press(Game.zones.some(z => z.k === 'wave') ? 'jump' : 'dash'); }
         if (hold0 > 0) hold('l', false), hold('r', false); else if (h.hp < 40 && h.flasks && ad > 90) I.press('heal'); else if (ad < 50 && n % 14 === 0) { if (Math.sign(dx) !== h.dir) hold(dx > 0 ? 'r' : 'l', true); I.press('atk'); } else if (h.leg > 1 && ad < 170 && n % 7 === 0) I.press('skill');
       }

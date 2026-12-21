@@ -151,8 +151,10 @@ class Hero {
     this.vx = 0; Fx.quake(8); Fx.white(0.2, '#7df3ff'); Sound.play('big', 1, 0.75); Sound.play('arcane', 0.6, 0.8); Fx.ring(this.x, this.y - 4, 110, 'soul', 0.4, 0.4); Fx.puff(this.x, this.y, 14, 0, 1.6); Fx.light(this.x, this.y - 10, 130, '#7df3ff', 0.3); this.inv = Math.max(this.inv, 0.25); if (this.has('surge')) this.surge = 3;
     for (const d of [-1, 1]) { Game.zones.push({ k: 'wave', mine: 1, once: new Set(), x: this.x, y: this.y, d, t: 0, dur: 0.42, v: 300, r: 12, dmg: this.kind.quake, brk: 34 }); if (this.has('pillar')) for (let i = 0; i < 3; i++) if (d === this.dir) Game.zones.push({ k: 'pillar', mine: 1, x: this.x + d * (46 + i * 42), y: GROUND, t: -0.08 * i, warn: 0.02, dur: 0.55, r: 15, dmg: 22, brk: 18 }); }
   }
+  /* 연기처럼 밀치지 않는 피해. 이것만으로는 쓰러지지 않는다 */
+  sting(dmg, by) { if (this.inv > 0.5) return; dmg = Math.min(this.hp - 1, dmg * (1 - this.mod('def'))); if (dmg <= 0) return; this.killer = by; this.hp -= dmg; Game.stats.taken += dmg; this.hurtFx = 0.08; Sound.play('hit', 0.3, 0.7); }
   /* 누구에게 맞았는지: 날아온 것과 땅의 것은 낸 적으로 되짚는다 */
-  blame(src) { if (src instanceof Foe) return src.n; const boss = Game.foes.find(f => f.big); return boss ? boss.n : FOES.priest.n; }
+  blame(src) { if (src instanceof Foe) return src.n; if (src && src.by) return src.by; const boss = Game.foes.find(f => f.big); return boss ? boss.n : FOES.priest.n; }
   box() { return { x: this.x - 6, y: this.y - 31, w: 12, h: 30 }; }
   hurt(dmg, from, src) {
     if (this.s === 'dead' || Game.mode !== 'play') return false;

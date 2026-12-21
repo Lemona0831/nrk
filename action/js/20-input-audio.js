@@ -56,7 +56,7 @@ const Sound = {
     if (this.ctx) { this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { this.ctx = new AC(); } catch (e) { return; }
-    this.out = this.ctx.createGain(); this.level(); this.out.connect(this.ctx.destination);
+    this.out = this.ctx.createGain(); this.level(); const lim = this.ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.12; this.out.connect(lim).connect(this.ctx.destination); // 소리가 겹쳐도 찌그러지지 않게
     for (const k of [...Object.keys(SND), ...SFXR]) fetch(SND[k] ? this.dir + SND[k] + '.mp3' : 'audio/' + k + '.wav').then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(b => { this.buf[k] = b; }).catch(() => {});
   },
   play(k, vol = 1, rate = 1) {
@@ -65,7 +65,10 @@ const Sound = {
   },
   bgm(name, vol = 0.32) {
     if (this.now === name) return; this.now = name; if (this.music) { this.music.pause(); this.music = null; } if (!name) return;
-    const a = new Audio(this.dir + name + '.mp3'); a.loop = true; this.vol = vol; a.volume = vol * Math.min(1.4, Opt.bgm / 70); this.music = a; a.play().catch(() => {});
+    const a = new Audio(this.dir + name + '.mp3'); a.loop = true; this.vol = vol; a.volume = clamp(vol * this.curve(Opt.bgm), 0, 1); this.music = a; a.play().catch(() => {});
   },
-  level() { if (this.out) this.out.gain.value = 0.55 * Opt.sfx / 70; if (this.music) this.music.volume = this.vol * Opt.bgm / 70; },
+  /* 음량 막대는 제곱으로 듣는다: 아래쪽에서도 고르게 줄어든다 */
+  curve: v => (v / 70) ** 2, dip: 1,
+  level() { if (this.out) this.out.gain.value = 0.55 * this.curve(Opt.sfx); if (this.music) this.music.volume = clamp(this.vol * this.curve(Opt.bgm) * this.dip, 0, 1); },
+  duck(dt, on) { const w = on ? 0.35 : 1, d = this.dip + (w - this.dip) * Math.min(1, dt * (on ? 18 : 2.5)); if (Math.abs(d - this.dip) > 0.002) { this.dip = d; this.level(); } }, // 큰 한 방에는 음악이 물러난다
 };
