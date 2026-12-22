@@ -58,7 +58,7 @@ const Stage = {
   sprite(cv, x, y, z, w, h, d, o = {}) { const t = tex(cv); const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, depthTest: !o.top, fog: false, blending: o.solid ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide }); m.color.setScalar(o.hot || 2.2); const e = this.add(new THREE.PlaneGeometry(w, h), m, x, y, z, { cast: false, recv: false, rz: o.rz }); if (o.flip) e.scale.x = -1; this.sprites.push({ e, m, t: -(o.wait || 0), d, f: o.f, tx: t }); return e; },
   project(x, y, z) { const v = new V3(x, y, z).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; },
   update(dt0) {
-    const dt = this.stop > 0 ? dt0 * 0.05 : this.slow > 0 ? dt0 * 0.25 : dt0; this.stop -= dt0; this.slow -= dt0; /* stop: 칼이 닿는 순간의 멈춤 */ this.time += dt; const T = this.time; this.shake = Math.max(0, this.shake - dt0 * 1.6);
+    this.real = dt0; const dt = this.stop > 0 ? dt0 * 0.05 : this.slow > 0 ? dt0 * 0.25 : dt0; this.stop -= dt0; this.slow -= dt0; /* stop: 칼이 닿는 순간의 멈춤 */ this.time += dt; const T = this.time; this.shake = Math.max(0, this.shake - dt0 * 1.6);
     for (const a of this.actors) a.update(dt);
     this.flick.forEach(([l, i], k) => { l.intensity = i * (0.86 + Math.sin(T * 11 + k * 2) * 0.07 + Math.sin(T * 23 + k * 5) * 0.07) * (1 - this.red * 0.4); }); for (const f of this.zone.tick) f(T);
     for (const s of this.lights) { s.t += dt; s.l.intensity = s.t < s.d ? s.p * (1 - s.t / s.d) : 0; }
@@ -82,6 +82,7 @@ class Actor {
   rest() { this.set(this.u.dead ? 'down' : this.u.weak ? 'broken' : this.u.guard ? 'guard' : this.ready ? 'ready' : 'idle', { type: '' }); }
   update(dt) {
     const d = this.goal - this.x, x0 = this.x, rush = this.p.s === 'run' && this.p.lunge; if (Math.abs(d) > 0.03) this.x += Math.sign(d) * Math.min(Math.abs(d), dt * (rush ? (this.p.t < Blade.crouch ? 0 : 62) : this.spd || 13)); if (rush && Math.abs(this.x - x0) > 0.25) this.ghost(); this.sx *= Math.exp(-dt * 12); this.acc += dt;
+    if (Stage.stop > 0 && this.p.flash > 0 && (this.p.flash -= Stage.real) <= 0) this.acc = 0.034; // 멈춘 동안에도 하얗게 번쩍인 것은 걷힌다
     if (this.acc > 1 / 30) { this.p.draw(Math.min(this.acc, 0.1), (this.x - this.hx) * this.dir / UNIT); this.acc = 0; this.tx.needsUpdate = true; } if (this.gone) { this.fade = Math.max(0, this.fade - dt * 1.3); this.m.opacity = this.fade; this.m.alphaTest = 0.5 * this.fade; if (!this.fade) this.e.visible = false; }
     this.m.emissiveIntensity = this.aim ? 0.75 + Math.sin(Stage.time * 9) * 0.3 : 0.42; this.e.position.set(this.x + this.sx * Math.sin(Stage.time * 70), this.y, this.z);
   }
