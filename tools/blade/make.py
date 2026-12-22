@@ -44,9 +44,20 @@ def fix(k,a):
             a[r0-1:r0+8,92]=0; a[r0+3,90:92]=0; p(0,[(89,r0+3)]); 
             for y in range(r0,r0+7):
                 if a[y,91,3]: p(0,[(91,y)])
+def far(a,m):
+    # 먼 쪽 다리: 질주 두 장에서 쓴 어두운 바지와 장화 색으로
+    for c,d in((5,3),(12,7),(15,12)): a[is_(a,(c,))&m]=[*PAL[d],255]
+    return a
+def legs(k,a):
+    # 착지와 지나가기를 두 벌로: 딛는 다리가 가까운 쪽(A)과 먼 쪽(B). 질주 A · B와 이어진다
+    Y,X=np.mgrid[0:a.shape[0],0:a.shape[1]]; low=Y>=82
+    if k==(6,0): return far(a.copy(),low&(X>=59)),far(a.copy(),low&(X<59))
+    return far(a.copy(),(Y>=88)&((X>=59)|((Y<97)&(X>=55)))),far(a.copy(),(Y>=92)&(X<58)&~((Y<97)&(X>=55)))
 P={};UP={}
 for f in sorted(glob.glob(HERE+'/frames/*.png')):
     q=os.path.basename(f).split('_'); k=(int(q[0]),int(q[2][0])-1); a=clean(rgba(Image.open(f))); fix(k,a); ys=np.where(a[...,3]>0)[0]; UP[k]=106-(ys.max()+1); P[k]=bb(a)
+    if k in((6,0),(6,1)):
+        for n,b in zip('AB',legs(k,a)): P[k+(n,)]=bb(b); UP[k+(n,)]=UP[k]
 P['idle']=P[(5,0)]; UP['idle']=0
 RED=(8,13,17); HAIR=(14,16); BOOT=(7,12,15); SKIN=(18,21)
 def headx(a): # 앞머리부터 뒷머리까지 머리칼이 가장 넓은 줄의 가운데
@@ -68,7 +79,7 @@ C={}; HX={}
 def drop(a,cells):
     for x,y in cells: a[y,x]=0
 for k,a in P.items():
-    m,dx,up=AT[k]; up+=UP[k]; h=headx(a); x0=round(OX-13-foot(a) if m=='f' else OX-1-h)+dx; c=np.zeros((H,W,4),np.uint8); y0=OY-up-a.shape[0]; w=a.shape[1]
+    m,dx,up=AT[k[:2] if len(k)==3 else k]; up+=UP[k]; h=headx(a); x0=round(OX-13-foot(a) if m=='f' else OX-1-h)+dx; c=np.zeros((H,W,4),np.uint8); y0=OY-up-a.shape[0]; w=a.shape[1]
     assert x0>=0 and x0+w<=W and y0>=0,(k,x0,w,y0); c[y0:OY-up,x0:x0+w]=a; C[k]=c; HX[k]=h+x0
 def mv(a,dx,dy):
     o=np.zeros_like(a); h,w=a.shape[:2]; o[max(0,dy):h+min(0,dy),max(0,dx):w+min(0,dx)]=a[max(0,-dy):h-max(0,dy),max(0,-dx):w-max(0,dx)]; return o
@@ -103,7 +114,7 @@ def tip(a,fn): ys,xs=np.where(a[...,3]>0); i=fn(xs,ys); return xs[i],ys[i]
 F={}
 # 대기: 원본 도트 그대로, 숨과 목도리만
 WA=OY-22; F['idle']=[sink(hang('idle',2*np.pi*i/8,OY-42),WA,1 if 3<=i<=6 else 0) for i in range(8)]
-F['run']=[flow((6,0),0),flow((6,1),1),flow((5,1),2.1),flow((6,0),3.1),flow((6,1),4.2),flow((5,2),5.2)]
+F['run']=[flow((6,0,'A'),0),flow((6,1,'A'),1),flow((5,1),2.1),flow((6,0,'B'),3.1),flow((6,1,'B'),4.2),flow((5,2),5.2)]
 F['crouch']=[mv(C[(3,0)],2,0)]
 F['dash']=[flow((5,1+i//2),2*np.pi*i/4,2) for i in range(4)]
 F['skid']=[flow((6,2),i*1.8) for i in range(3)]
