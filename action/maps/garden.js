@@ -235,6 +235,82 @@
      "width": 0,
      "x": 480,
      "y": 400
+    },
+    {
+     "height": 0,
+     "id": 12,
+     "name": "zealot",
+     "point": true,
+     "properties": [
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 4
+      }
+     ],
+     "rotation": 0,
+     "type": "foe",
+     "visible": true,
+     "width": 0,
+     "x": 220,
+     "y": 400
+    },
+    {
+     "height": 0,
+     "id": 13,
+     "name": "hound",
+     "point": true,
+     "properties": [
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 4
+      }
+     ],
+     "rotation": 0,
+     "type": "foe",
+     "visible": true,
+     "width": 0,
+     "x": 640,
+     "y": 400
+    },
+    {
+     "height": 0,
+     "id": 14,
+     "name": "gargoyle",
+     "point": true,
+     "properties": [
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 4
+      }
+     ],
+     "rotation": 0,
+     "type": "foe",
+     "visible": true,
+     "width": 0,
+     "x": 480,
+     "y": 400
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "zealot",
+     "point": true,
+     "properties": [
+      {
+       "name": "wave",
+       "type": "int",
+       "value": 4
+      }
+     ],
+     "rotation": 0,
+     "type": "foe",
+     "visible": true,
+     "width": 0,
+     "x": 780,
+     "y": 400
     }
    ],
    "opacity": 1,
@@ -245,7 +321,7 @@
   }
  ],
  "nextlayerid": 4,
- "nextobjectid": 12,
+ "nextobjectid": 16,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.8.2",

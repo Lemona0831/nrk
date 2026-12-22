@@ -159,6 +159,31 @@ const DRAW = {
     R.poly([...pt(-4, -4), ...pt(-2, -8), ...pt(8, -10), ...pt(14, -14), ...pt(15, 14), ...pt(8, 10), ...pt(-2, 8), ...pt(-4, 4)], (x, y) => { const v = -(x - bx) * s + (y - by) * c, u = (x - bx) * c + (y - by) * s; return Math.abs(u - 10) < 1 ? M.bell[0] : v * (c > 0 ? 1 : -1) < -5 ? M.bell[2] : v * (c > 0 ? 1 : -1) > 4 ? M.bell[0] : M.bell[1]; });
     R.ell(hx, hy, 3.6, 3.6, M.flesh);
   },
+  lancer(R, st) { // 창 수도사: 몸은 뒤에 두고 창만 길게 나온다
+    const ox = 60, oy = 68, w = Math.sin(st.w * 7), br = st.s === 'broken', dy = br ? 8 : Math.abs(w), k = strikeK(st, -11, 15), nx = ox + (br ? -5 : 2 + k * 0.45), ny = oy - 30 + dy;
+    R.limb(ox - 4 + w * 3 - k * 0.3, oy - 9, 2.4, ox - 5 + w * 4 - k * 0.5, oy - 2, 2, M.boot); R.limb(ox + 4 - w * 3 + k * 0.3, oy - 9, 2.4, ox + 6 - w * 4 + k * 0.5, oy - 2, 2, M.boot);
+    R.cloth(nx, ny + 1, 4.6, ox, oy - 6, 7.6, M.priest.map((c, i) => mixc(c, M.abbot[i], 0.45)), { ph: st.w * 3, torn: 1, folds: 6 }); R.limb(ox - 5 + k * 0.2, oy - 16 + dy, 1.2, ox + 5 + k * 0.2, oy - 15 + dy, 1.2, M.stole);
+    R.ell(nx - 3, ny + 4, 4, 3.6, M.steel); R.ell(nx + 1, ny - 4, 4.6, 5.6, M.steel); R.poly([nx - 3, ny - 8, nx + 2, ny - 18, nx + 5, ny - 7], (x) => (x > nx + 2 ? M.steel[2] : M.steel[1])); R.rect(nx + 2, ny - 6, 4, 1, OUT); R.rect(nx + 3, ny - 5, 1, 5, OUT); if (!br) R.px(nx + 4, ny - 6, EYE);
+    const a = br ? 0.5 : st.s === 'wind' ? -0.06 : st.s === 'walk' ? -0.5 : 0, c = Math.cos(a), s = Math.sin(a), hx = nx + 5 + k, hy = ny + 9; R.limb(hx - c * 24, hy - s * 24, 0.9, hx + c * 26, hy + s * 26, 0.9, M.wood); const tx = hx + c * 25, ty = hy + s * 25; R.poly([tx, ty - 3, tx + c * 13, ty + s * 13, tx, ty + 3, tx - 3, ty], (x, y) => (y < ty ? M.steel[2] : M.steel[1])); R.limb(tx - 1, ty, 1.4, tx + 1, ty, 1.4, M.gold);
+    R.limb(nx - 2, ny + 5, 2.3, hx - c * 7, hy - s * 7, 1.8, M.steel); R.limb(nx + 2, ny + 5, 2.3, hx + c * 3, hy + s * 3, 1.8, M.steel);
+  },
+  censer(R, st) { // 향로 수도사: 등이 굽었고 사슬 끝의 향로를 돌린다
+    const V = mat('#241a3a', '#4b3a75', '#8a72c0'), ox = 48, oy = 68, br = st.s === 'broken', w = Math.sin(st.w * 6), nx = ox + (br ? -3 : 5), ny = oy - 22 + (br ? 7 : Math.abs(w)), wind = st.s === 'wind', hit = st.s === 'hit';
+    R.limb(ox - 3 + w * 3, oy - 7, 2, ox - 3 + w * 4, oy - 1.5, 1.7, M.flesh); R.limb(ox + 4 - w * 3, oy - 7, 2, ox + 4 - w * 4, oy - 1.5, 1.7, M.flesh);
+    R.cloth(nx - 2, ny - 2, 6, ox - 1, oy - 4, 10, V, { ph: st.w * 4, torn: 1, folds: 7 }); R.ell(nx - 4, ny - 1, 7, 6, V); R.limb(nx - 6, ny + 4, 1, nx + 5, ny + 6, 1, M.stole);
+    R.ell(nx + 4, ny - 4, 5, 5.4, V); R.ell(nx + 6, ny - 3, 3, 3.6, OUT); R.poly([nx + 5, ny - 3, nx + 14, ny + 1, nx + 6, ny + 1], M.bone[1]); if (!br) R.rect(nx + 6, ny - 5, 2, 1, hex('#b58cff'));
+    const q = wind ? st.t * 15 : hit ? 0.2 : 1.35 + Math.sin(st.w * 4) * 0.25, L = wind || hit ? 15 : 13, hx = nx + (wind ? 5 : 8), hy = wind ? ny - 11 : ny + 5, bx = br ? nx + 16 : hx + Math.cos(q) * L, by = br ? oy - 4 : hy + Math.sin(q) * L * (wind ? 0.45 : 1); R.limb(nx + 2, ny + 2, 2.3, hx, hy, 1.8, V); for (let i = 1; i < 6; i++) R.px(lerp(hx, bx, i / 6), lerp(hy, by, i / 6), i % 2 ? M.steel[2] : M.steel[0]);
+    R.ell(bx, by, 4, 3.8, M.gold); R.rect(bx - 2, by, 5, 1, OUT); R.rect(bx - 1, by - 5, 2, 2, M.gold[2]); if (!br) { R.px(bx - 1, by, hex('#d9b8ff')); R.px(bx + 1, by, hex('#d9b8ff')); for (let i = 1; i < 5; i++) R.ell(bx + Math.sin(st.w * 5 + i) * 2, by - 5 - i * 3, 1.8 - i * 0.2, 1.4, [V[1], V[2], hex('#c9b6ff')]); }
+  },
+  hands(R, st) { // 굶주린 손: 걷는 동안은 땅이 들썩일 뿐이고, 솟을 때 손 다섯이 나온다
+    const ox = 48, oy = 68, S = [hex('#22213f'), hex('#454577'), hex('#6a6ca3')], up = st.s === 'hit' ? Math.min(1, st.t / 0.07) : st.s === 'rest' || st.s === 'broken' || st.s === 'hurt' ? 1 : 0, sag = st.s === 'broken' ? 0.62 : 1;
+    for (let i = -2; i <= 2; i++) R.ell(ox + i * 5 + Math.sin(st.w * 9 + i) * 1.2, oy - 1, 4, up ? 2.4 : st.s === 'wind' ? 3 + Math.abs(Math.sin(st.t * 22 + i)) * 3 : 2 + Math.sin(st.w * 8 + i * 1.7), S);
+    if (up) for (const [dx, h, a] of [[-11, 21, -0.35], [10, 24, 0.3], [-5, 31, -0.12], [5, 34, 0.14], [0, 40, 0.02]]) { const H = h * up * sag, sw = Math.sin(st.w * 5 + dx) * 2.4 + (st.s === 'broken' ? dx * 0.9 : 0), x1 = ox + dx + Math.sin(a) * H + sw, y1 = oy - H, mx = (ox + dx + x1) / 2 + (dx < 0 ? -2.4 : 2.4), my = oy - H * 0.52; R.limb(ox + dx, oy, 2.8, mx, my, 1.9, M.flesh); R.limb(mx, my, 2, x1, y1, 1.6, M.flesh); R.ell(x1, y1 - 1, 2.6, 2.8, M.flesh); for (let f = -2; f <= 2; f++) R.limb(x1 + f, y1 - 2, 0.8, x1 + f * 2.1, y1 - 7 + Math.abs(f), 0.6, M.bone); }
+  },
+  post(R) { // 판자로 막은 문
+    for (const x of [40, 54]) { R.rect(x, 18, 4, 50, M.wood[1]); R.rect(x + 3, 18, 1, 50, M.wood[2]); R.rect(x, 18, 1, 50, M.wood[0]); }
+    for (const [y, k] of [[24, 3], [35, -4], [46, 3], [57, -2]]) { R.poly([35, y + k, 63, y - k, 63, y - k + 6, 35, y + k + 6], (x, yy) => ((x * 3 + yy) % 11 === 0 ? M.wood[0] : (x + yy * 5) % 13 === 0 ? M.wood[2] : M.wood[1])); for (const x of [41, 56]) R.rect(x, y + 1, 2, 2, M.steel[1]); }
+  },
   abbot(R, st) {
     const ox = 80, oy = 104, br = st.s === 'broken', b = br ? 12 : -3 + Math.sin(st.w * 2.2) * 2.5, hit = st.s === 'hit', wind = st.s === 'wind', nx = ox + (hit ? 9 : wind ? -4 : 0), ny = oy - 56 + b, red = st.rage;
     // 부서진 후광
@@ -178,4 +203,4 @@ const DRAW = {
     R.limb(nx + 7, ny + 5, 4.4, hx, hy, 3.4, M.abbot); R.ell(hx, hy, 2.4, 2.4, M.bone);
   },
 };
-const RIGBOX = { zealot: [96, 80, 48, 68], hound: [96, 80, 48, 68], shield: [96, 80, 48, 68], gargoyle: [96, 80, 48, 68], priest: [96, 80, 48, 68], ringer: [168, 120, 80, 104], abbot: [176, 124, 80, 104] };
+const RIGBOX = { zealot: [96, 80, 48, 68], hound: [96, 80, 48, 68], shield: [96, 80, 48, 68], gargoyle: [96, 80, 48, 68], priest: [96, 80, 48, 68], post: [96, 80, 48, 68], lancer: [128, 80, 60, 68], censer: [96, 80, 48, 68], hands: [96, 80, 48, 68], fallen: [112, 88, 56, 70], ringer: [168, 120, 80, 104], abbot: [176, 124, 80, 104] };

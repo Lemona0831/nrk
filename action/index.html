@@ -14,15 +14,25 @@
   <p id="say" role="status"></p>
   <p id="bossn"></p>
   <p id="hint"></p>
+  <div id="sign" hidden></div>
+  <div id="loot" role="status" hidden></div>
+  <button id="bagb" type="button" aria-label="소지품"><i></i></button>
   <button id="pauseb" type="button" aria-label="멈춤"><i></i><i></i></button>
   <section class="screen" id="title">
     <h1>나락의 심연</h1>
-    <p>앞서 내려간 이들의 힘을 이어받아<br>수도원 아래로 내려갑니다.</p>
-    <div id="classes" class="row"><button type="button" data-c="spellblade" aria-pressed="true">마검사</button><button type="button" data-c="warden" aria-pressed="false">파수꾼</button></div>
-    <p id="cline"></p>
-    <button id="start" type="button">내려가기</button>
+    <div class="col"><button id="cont" type="button" hidden></button><button id="start" type="button">내려가기</button><button id="ttut" type="button">튜토리얼</button><button id="topt" type="button">설정</button></div>
     <p id="best"></p>
   </section>
+  <section class="screen" id="class" hidden>
+    <h2>누가 내려가겠습니까</h2>
+    <div id="heroes">
+      <button type="button" data-class="spellblade"><canvas width="150" height="104"></canvas><b>마검사</b><span>빠르게 베고, 대시로 피합니다</span></button>
+      <button type="button" data-class="warden"><canvas width="150" height="104"></canvas><b>파수꾼</b><span>방패로 막고, 철퇴로 부숩니다</span></button>
+    </div>
+    <div id="bells" hidden><button id="bell-" type="button" aria-label="종소리 낮추기">−</button><p><b id="belln"></b><span id="bellt"></span></p><button id="bell+" type="button" aria-label="종소리 높이기">+</button></div>
+    <button id="classback" type="button">뒤로</button>
+  </section>
+  <section class="screen" id="story" hidden><p id="line"></p><button id="skip" type="button">건너뛰기</button></section>
   <section class="screen" id="boon" hidden>
     <h2 id="boonh">누구의 유산을 잇겠습니까</h2>
     <div id="cards"></div>
@@ -33,17 +43,31 @@
   </section>
   <section class="screen" id="pause" hidden>
     <h2>멈춤</h2>
-    <ul id="mine"></ul>
-    <p class="keys"></p>
-    <p id="help"></p>
-    <details id="tune"><summary>손맛 조절</summary><div id="knobs"></div><p id="tuned"></p><button id="tunez" type="button">처음 값으로</button></details>
-    <div class="row"><button id="resume" type="button">계속</button><button id="mute" type="button">소리 끄기</button><button id="quit" type="button">처음으로</button></div>
+    <div class="col"><button id="resume" type="button">계속</button><button id="mbag" type="button">소지품</button><button id="mopt" type="button">설정</button><button id="skiptut" type="button" hidden>튜토리얼 건너뛰기</button><button id="quit" type="button">처음으로</button></div>
+  </section>
+  <section class="screen" id="bag" hidden>
+    <div class="bagtop"><h2 id="bagn"></h2><button id="bagx" type="button">닫기</button></div>
+    <div class="bagbody">
+      <div class="me"><canvas id="doll" width="112" height="84"></canvas><dl id="attrs"></dl></div>
+      <div id="gear"></div>
+      <div class="legs"><h4>이은 유산</h4><ul id="mine"></ul><p id="sets"></p></div>
+    </div>
+  </section>
+  <section class="screen" id="options" hidden>
+    <h2>설정</h2>
+    <div id="tabs" role="tablist"><button type="button" role="tab" data-t="sound">소리</button><button type="button" role="tab" data-t="view">화면</button><button type="button" role="tab" data-t="keys">키</button><button type="button" role="tab" data-t="feel">손맛</button></div>
+    <div class="pane" data-p="sound" id="psound"></div>
+    <div class="pane" data-p="view" id="pview" hidden></div>
+    <div class="pane" data-p="keys" hidden><div id="binds"></div><p id="keynote" role="status"></p><button id="keyreset" type="button">처음 키로</button></div>
+    <div class="pane" data-p="feel" hidden><div id="knobs"></div><p id="tuned"></p><button id="tunez" type="button">처음 값으로</button></div>
+    <button id="optx" type="button">뒤로</button>
   </section>
   <section class="screen" id="over" hidden>
     <h2 id="overt"></h2>
     <p id="overs"></p>
+    <p id="tale"></p>
     <dl id="stats"></dl>
-    <button id="again" type="button">다시 내려가기</button>
+    <div class="row"><button id="again" type="button">다시 내려가기</button><button id="change" type="button">직업 바꾸기</button><button id="home" type="button">처음으로</button></div>
   </section>
 </main>
 <div id="pad" aria-hidden="true">
@@ -54,6 +78,7 @@
   </div>
 </div>
 <script src="js/10-pixel.js"></script>
+<script src="js/15-options.js"></script>
 <script src="js/20-input-audio.js"></script>
 <script src="js/30-rig.js"></script>
 <script src="js/35-warden.js"></script>
@@ -66,9 +91,20 @@
 <script src="maps/altar.js"></script>
 <script src="maps/garden.js"></script>
 <script src="maps/crypt.js"></script>
+<script src="maps/cistern.js"></script>
+<script src="maps/foundry.js"></script>
+<script src="maps/rime.js"></script>
+<script src="maps/thorns.js"></script>
+<script src="maps/blades.js"></script>
+<script src="maps/gate.js"></script>
 <script src="js/50-rooms.js"></script>
 <script src="js/60-player.js"></script>
+<script src="js/65-gear.js"></script>
 <script src="js/70-foes.js"></script>
+<script src="../cutscene/cutscene.js"></script>
+<script src="js/74-story.js"></script>
+<script src="js/76-tutorial.js"></script>
+<script src="js/78-menu.js"></script>
 <script src="js/80-game.js"></script>
 </body>
 </html>
