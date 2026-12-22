@@ -12,7 +12,7 @@ function stoneTex(w, h, bw, bh, pal, seed, crack = 0.25) { // 줄눈 · 얼룩 �
   } } return R;
 }
 const Stage = {
-  time: 0, slow: 0, q: 1, shake: 0, zoom: null, actors: [], lights: [], flick: [], parts: [], sprites: [], red: 0, wide: 1,
+  time: 0, slow: 0, stop: 0, q: 1, shake: 0, zoom: null, actors: [], lights: [], flick: [], parts: [], sprites: [], red: 0, wide: 1,
   init(cv) {
     const r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25;
     const s = this.s = new THREE.Scene(); s.background = new THREE.Color('#0a0d20'); s.fog = new THREE.FogExp2('#141a3a', 0.022); this.cam = new THREE.PerspectiveCamera(26, 1, 1, 80); this.look = new V3(0, 1.9, 0); this.pos = new V3(0, 5, 20);
@@ -58,7 +58,7 @@ const Stage = {
   sprite(cv, x, y, z, w, h, d, o = {}) { const t = tex(cv); const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, depthTest: !o.top, fog: false, blending: o.solid ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide }); m.color.setScalar(o.hot || 2.2); const e = this.add(new THREE.PlaneGeometry(w, h), m, x, y, z, { cast: false, recv: false, rz: o.rz }); if (o.flip) e.scale.x = -1; this.sprites.push({ e, m, t: -(o.wait || 0), d, f: o.f, tx: t }); return e; },
   project(x, y, z) { const v = new V3(x, y, z).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; },
   update(dt0) {
-    const dt = this.slow > 0 ? dt0 * 0.25 : dt0; this.slow -= dt0; this.time += dt; const T = this.time; this.shake = Math.max(0, this.shake - dt0 * 1.6);
+    const dt = this.stop > 0 ? dt0 * 0.05 : this.slow > 0 ? dt0 * 0.25 : dt0; this.stop -= dt0; this.slow -= dt0; /* stop: 칼이 닿는 순간의 멈춤 */ this.time += dt; const T = this.time; this.shake = Math.max(0, this.shake - dt0 * 1.6);
     for (const a of this.actors) a.update(dt);
     this.flick.forEach(([l, i], k) => { l.intensity = i * (0.86 + Math.sin(T * 11 + k * 2) * 0.07 + Math.sin(T * 23 + k * 5) * 0.07) * (1 - this.red * 0.4); }); for (const f of this.zone.tick) f(T);
     for (const s of this.lights) { s.t += dt; s.l.intensity = s.t < s.d ? s.p * (1 - s.t / s.d) : 0; }
@@ -81,10 +81,16 @@ class Actor {
   set(s, o) { this.p.set(s, o); }
   rest() { this.set(this.u.dead ? 'down' : this.u.weak ? 'broken' : this.u.guard ? 'guard' : this.ready ? 'ready' : 'idle', { type: '' }); }
   update(dt) {
-    const d = this.goal - this.x; if (Math.abs(d) > 0.03) this.x += Math.sign(d) * Math.min(Math.abs(d), dt * (this.spd || 13)); this.sx *= Math.exp(-dt * 12); this.acc += dt;
+    const d = this.goal - this.x, x0 = this.x, rush = this.p.s === 'run' && this.p.lunge; if (Math.abs(d) > 0.03) this.x += Math.sign(d) * Math.min(Math.abs(d), dt * (rush ? (this.p.t < Blade.crouch ? 0 : 62) : this.spd || 13)); if (rush && Math.abs(this.x - x0) > 0.25) this.ghost(); this.sx *= Math.exp(-dt * 12); this.acc += dt;
     if (this.acc > 1 / 30) { this.p.draw(Math.min(this.acc, 0.1), (this.x - this.hx) * this.dir / UNIT); this.acc = 0; this.tx.needsUpdate = true; } if (this.gone) { this.fade = Math.max(0, this.fade - dt * 1.3); this.m.opacity = this.fade; this.m.alphaTest = 0.5 * this.fade; if (!this.fade) this.e.visible = false; }
     this.m.emissiveIntensity = this.aim ? 0.75 + Math.sin(Stage.time * 9) * 0.3 : 0.42; this.e.position.set(this.x + this.sx * Math.sin(Stage.time * 70), this.y, this.z);
   }
+  /* 돌진이 남기는 잔상 */
+  ghost() {
+    const S = this.p.S, c = mkCanvas(S.w, S.h), g = c.getContext('2d'); g.drawImage(S.cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(120,150,255,.62)'; g.fillRect(0, 0, S.w, S.h);
+    const t = tex(c), m = new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }), e = Stage.add(this.e.geometry.clone(), m, this.x, this.y, this.z - 0.05, { cast: false, recv: false }); e.scale.x = this.dir; Stage.sprites.push({ e, tx: t, m, t: 0, d: 0.24, f: (s, k) => { m.opacity = 0.5 * (1 - k); } });
+  }
+  dust(n) { Stage.burst(this.x, 0.15, this.z + 0.2, n, COL.dust, { v: 3, dy: 1.5, g: 4, d: 0.45, flat: 0.3, dx: 3 }); }
   mid() { return [this.x, this.tall * 0.5, this.z + 0.3]; }
   remove() { Stage.s.remove(this.e); this.e.geometry.dispose(); this.m.dispose(); this.tx.dispose(); Stage.actors = Stage.actors.filter(a => a !== this); }
 }

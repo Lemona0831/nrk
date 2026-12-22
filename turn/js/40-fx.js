@@ -10,7 +10,7 @@ const Sound = {
   level(sfx, mus) { this.sfx = sfx; this.mus = mus; if (this.out) this.out.gain.value = 0.7 * sfx; if (this.music) this.music.volume = 0.42 * mus; },
   mute(v) { this.muted = v; if (this.music) this.music.muted = v; },
 };
-const HUE = { sword: ['#c9f7ff', '#7df3ff', '#3b9fd8'], blunt: ['#fff0b8', '#ffc23d', '#c08a3a'], fire: ['#fff2b0', '#ffb52e', '#ff5a1f'], ice: ['#ffffff', '#b8ecff', '#4fb7ff'], bolt: ['#ffffff', '#ffe27a', '#ffc23d'], heal: ['#eaffd8', '#9dffb0', '#3fbf7a'], dark: ['#ffb0c0', '#ff3d58', '#8a1634'] };
+const HUE = { sword: ['#c9f7ff', '#7df3ff', '#3b9fd8'], blunt: ['#fff0b8', '#ffc23d', '#c08a3a'], fire: ['#fff2b0', '#ffb52e', '#ff5a1f'], ice: ['#ffffff', '#b8ecff', '#4fb7ff'], bolt: ['#ffffff', '#ffe27a', '#ffc23d'], heal: ['#eaffd8', '#9dffb0', '#3fbf7a'], dark: ['#ffb0c0', '#ff3d58', '#8a1634'], dust: ['#d8cfe8', '#9a90b8', '#6a6288'] };
 const COL = {}; for (const k in HUE) COL[k] = HUE[k].map(c => new THREE.Color(c));
 const FxCv = {
   arc(type, big) { const s = 64, R = new Raster(s, s), c = HUE[type].map(v => hex(v)); for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const dx = x - 26, dy = y - 32, d = Math.hypot(dx * 0.92, dy), a = Math.atan2(dy, dx); if (Math.abs(a) > 1.75) continue; const w = (1 - Math.abs(a) / 1.75) * (big ? 15 : 10), o = 30; if (d < o && d > o - w) { const k = (o - d) / w; R.px(x, y, k < 0.3 ? c[0] : k < 0.62 ? c[1] : dith(x, y) < 1.25 - k ? c[2] : 0); } } return R.put(); },
