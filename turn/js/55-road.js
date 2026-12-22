@@ -22,7 +22,7 @@ const Road = {
   /* 걸어 들어와 멈춘 뒤 묻는다. 적은 없다 */
   async stop(N) { G.scene(N.zone, new Battle({ foes: [] }, 1, this.r.heroes(), this.r.rel)); G.show('ask'); $('ask').hidden = true; Sound.bgm('shop'); await G.enter(N.n); },
   sync() { const b = G.b; b.heroes.forEach((h, i) => { h.acted = 0; const d = this.r.hp[i] - h.hp; h.hp = this.r.hp[i]; const a = G.acts.get(h); if (!a || !d) return; if (h.dead) { h.dead = 0; a.rest(); } G.num(a, Math.abs(d), d > 0 ? 'heal' : 'red'); if (d > 0) Stage.burst(a.x, 0.4, a.z, 26, COL.heal, { v: 1.6, dy: 4, g: -2, d: 1.1, r: 1 }); }); G.party(); },
-  async rest(N) { await this.stop(N); await this.ask(N.n, '촛불 하나가 아직 타고 있습니다. 셋이 둘러앉습니다.', [{ n: '숨을 고른다', d: `모두 생명력을 ${N.heal * 100}% 되찾습니다.`, p: 'rest' }]); this.r.mend(N.heal); Sound.play('heal', 0.9); this.sync(); $('ask').hidden = true; await G.wait(0.9); },
+  async rest(N) { await this.stop(N); await this.ask(N.n, '촛불 하나가 아직 타고 있습니다. 셋이 둘러앉습니다.', [{ n: '숨을 고른다', d: `모두 생명력을 ${Math.round(N.heal * 100)}% 되찾습니다.`, p: 'rest' }]); this.r.rest(N); Sound.play('heal', 0.9); this.sync(); $('ask').hidden = true; await G.wait(0.9); },
   async event(N) { const e = this.r.event(); await this.stop(N); const i = await this.ask(e.n, e.t, [{ ...e.a, p: 'event' }, { ...e.b, p: 'heal' }]); this.r.choose(i ? e.b : e.a); Sound.play(i ? 'heal' : 'brk', 0.7); this.sync(); $('ask').hidden = true; await G.wait(0.8); },
   /* 고르기 창: 고른 차례를 돌려준다 */
   ask(n, t, L) {

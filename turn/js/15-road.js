@@ -5,20 +5,20 @@ const NODES = {
   gate: { n: '회랑 어귀', zone: 'cloister', k: 'fight', d: '광신도 하나가 길을 막고 있습니다.', foes: ['zealot'], hp: 1, a: 0.9, music: 'ch1_dungeon' },
   arcade: { n: '달빛 회랑', zone: 'cloister', k: 'fight', d: '광신도 둘이 기다립니다.', foes: ['zealot', 'zealot'], hp: 1.1, a: 1.05, music: 'ch1_dungeon' },
   ossuary: { n: '해골 계단', zone: 'crypt', k: 'fight', d: '셋을 한꺼번에 상대합니다. 이기면 유품을 두 번 고릅니다.', foes: ['shield', 'zealot', 'zealot'], hp: 0.98, a: 0.85, gifts: 2, music: 'ch3_dungeon' },
-  altar: { n: '버려진 제단', zone: 'crypt', k: 'rest', d: '싸우지 않고 상처를 돌봅니다. 유품은 없습니다.', heal: 0.45 },
+  altar: { n: '버려진 제단', zone: 'crypt', k: 'rest', d: '싸우지 않고 상처를 돌보고 유품을 하나 고릅니다.', heal: 0.4, gift: 1 },
   vault: { n: '납골당', zone: 'crypt', k: 'fight', d: '방패 뒤에서 사제가 기도합니다.', foes: ['priest', 'shield'], hp: 1.35, a: 1.3, music: 'ch3_dungeon' },
   watch: { n: '파수의 문', zone: 'crypt', k: 'fight', d: '방패 수도사 둘이 지키는 문입니다. 이기면 유품을 두 번 고릅니다.', foes: ['shield', 'shield'], hp: 1.45, a: 1.25, gifts: 2, music: 'ch3_dungeon' },
   voice: { n: '목소리가 나는 방', zone: 'crypt', k: 'event', d: '무엇이 있는지 알 수 없습니다. 싸움은 없습니다.' },
   nave: { n: '검은 예배당', zone: 'chapel', k: 'fight', d: '남은 수도사들이 모여 있습니다.', foes: ['priest', 'shield', 'zealot'], hp: 1.22, a: 0.96, music: 'ch2_boss' },
-  fire: { n: '마지막 촛불', zone: 'chapel', k: 'rest', d: '문 너머에서 종이 울립니다. 여기서 숨을 고릅니다.', heal: 0.6 },
-  throne: { n: '검은 수도원장', zone: 'chapel', k: 'fight', d: '', foes: ['abbot'], hp: 1.17, a: 1.1, cut: 'abbot', music: 'ch1_boss', gifts: 0 },
+  fire: { n: '마지막 촛불', zone: 'chapel', k: 'rest', d: '문 너머에서 종이 울립니다. 여기서 숨을 고릅니다.', heal: 0.4 },
+  throne: { n: '검은 수도원장', zone: 'chapel', k: 'fight', d: '', foes: ['abbot'], hp: 1.1, a: 1.05, cut: 'abbot', music: 'ch1_boss', gifts: 0 },
 };
 const ROAD = [['gate'], ['arcade'], ['ossuary', 'altar'], ['vault'], ['watch', 'voice'], ['nave'], ['fire'], ['throne']];
 /* 사건: 고르면 어떻게 되는지 미리 다 보인다. 모험은 값을 알고 하는 것이다 */
 const EVENTS = {
-  name: { n: '벽 너머의 목소리', t: '벽 안쪽에서 누군가 셋의 이름을 차례로 부릅니다. 부르는 순서가 쓰러질 순서 같습니다.', a: { n: '대답한다', d: '모두 생명력을 15 잃고 유품을 하나 고릅니다.', hurt: 15, gift: 1 }, b: { n: '귀를 막는다', d: '모두 생명력을 15% 되찾습니다.', heal: 0.15 } },
-  cup: { n: '마르지 않는 잔', t: '제단 위의 잔이 비어 있는데 바닥이 젖어 있습니다. 누군가 매일 채웠고, 이제 아무도 오지 않습니다.', a: { n: '피를 붓는다', d: '가장 튼튼한 사람이 생명력을 30 잃고, 다음 두 싸움을 유산 3개 더 가지고 시작합니다.', tank: 30, leg: 2 }, b: { n: '잔을 엎는다', d: '모두 생명력을 20% 되찾습니다.', heal: 0.2 } },
-  grave: { n: '이름이 셋 새겨진 무덤', t: '갓 판 무덤에 이름이 셋 새겨져 있습니다. 돌은 오래됐는데 이름은 우리 것입니다.', a: { n: '무덤을 연다', d: '유품을 하나 고릅니다. 다음 싸움의 적은 방패를 세우고 시작합니다.', gift: 1, ward: 1 }, b: { n: '흙을 덮어 준다', d: '모두 생명력을 20% 되찾습니다.', heal: 0.2 } },
+  name: { n: '벽 너머의 목소리', t: '벽 안쪽에서 누군가 셋의 이름을 차례로 부릅니다. 부르는 순서가 쓰러질 순서 같습니다.', a: { n: '대답한다', d: '모두 생명력을 5 잃고 유품을 하나 고릅니다.', hurt: 5, gift: 1 }, b: { n: '귀를 막는다', d: '모두 생명력을 35% 되찾습니다.', heal: 0.35 } },
+  cup: { n: '마르지 않는 잔', t: '제단 위의 잔이 비어 있는데 바닥이 젖어 있습니다. 누군가 매일 채웠고, 이제 아무도 오지 않습니다.', a: { n: '피를 붓는다', d: '가장 튼튼한 사람이 생명력을 10 잃고, 다음 두 싸움을 유산 3개 더 가지고 시작합니다.', tank: 10, leg: 2 }, b: { n: '잔을 엎는다', d: '모두 생명력을 35% 되찾습니다.', heal: 0.35 } },
+  grave: { n: '이름이 셋 새겨진 무덤', t: '갓 판 무덤에 이름이 셋 새겨져 있습니다. 돌은 오래됐는데 이름은 우리 것입니다.', a: { n: '무덤을 연다', d: '유품을 하나 고릅니다. 다음 싸움의 적은 방패를 세우고 시작합니다.', gift: 1, ward: 1 }, b: { n: '흙을 덮어 준다', d: '모두 생명력을 35% 되찾습니다.', heal: 0.35 } },
 };
 /* 판이 끝날 때마다 하나씩 남는 기록. at: 어디까지 갔을 때 나오는 이야기인지 */
 const STORIES = [
@@ -45,6 +45,7 @@ class Run {
   battle(id, seed) { const N = NODES[id]; return new Battle({ foes: N.foes, k: N.hp, a: N.a, ward: this.ward, leg: this.leg ? 3 : 0 }, seed || (this.rnd(1) * 1e9) | 0, this.heroes(), this.rel); }
   /* 이긴 뒤: 쓰러진 사람은 생명력 30%로 일어난다 */
   won(b) { this.hp = b.heroes.map(h => Math.max(Math.round(h.hpMax * 0.3), h.hp)); this.rounds += b.round; this.kills += b.foes.length; this.ward = 0; this.leg = Math.max(0, this.leg - 1); const N = NODES[this.at]; this.gift = N.gifts === undefined ? 1 : N.gifts; }
+  rest(N) { this.mend(N.heal); this.gift = N.gift || 0; }
   mend(k) { this.hp = this.hp.map((h, i) => { const m = Object.values(HEROES)[i].hp; return Math.min(m, h + Math.round(m * k)); }); }
   offer() { const l = Object.keys(RELICS).filter(k => !this.rel.includes(k)), r = []; for (let i = 0; i < 3 && l.length; i++) r.push(l.splice(Math.floor(this.rnd(10 + this.gift * 5 + i) * l.length), 1)[0]); return r; }
   take(id) { this.gift--; if (id) this.rel.push(id); else this.mend(0.25); }
